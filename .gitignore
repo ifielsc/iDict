@@ -1,0 +1,33 @@
+# Build and editor output
+**/target/
+**/node_modules/
+**/dist/
+**/coverage/
+**/__pycache__/
+*.pyc
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local configuration and runtime data are stored outside the source tree
+.env
+.env.local
+.env.*.local
+**/application-local.yml
+**/application-local.yaml
+runtime/
+secrets/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+*.pem
+*.key
+
+# Tool and test output
+.venv/
+playwright-report/
+test-results/

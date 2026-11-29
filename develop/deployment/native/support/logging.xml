@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<configuration>
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+  <springProperty scope="context" name="HOME" source="idict.runtime-directory"/>
+  <springProperty scope="context" name="LAUNCH" source="idict.launch-id" defaultValue="service"/>
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${HOME}/logs/idict.log</file>
+    <encoder><charset>UTF-8</charset><pattern>[launch=${LAUNCH}] ${FILE_LOG_PATTERN}</pattern></encoder>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>${HOME}/logs/archive/idict.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <maxFileSize>10MB</maxFileSize><maxHistory>14</maxHistory><totalSizeCap>200MB</totalSizeCap>
+    </rollingPolicy>
+  </appender>
+  <root level="INFO"><appender-ref ref="FILE"/></root>
+</configuration>

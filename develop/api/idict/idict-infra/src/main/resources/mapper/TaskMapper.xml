@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.TaskMapper">
+<sql id="columns">id,source_id,requested_by,status,started_at,finished_at,total_count,success_count,failure_count,added_count,changed_count,deleted_count,error_code,warning_code,diff_log_ref,task_type,trigger_type</sql>
+<select id="find" resultType="com.ifielsc.idict.infra.entity.TaskRow">SELECT <include refid="columns"/> FROM ifd_task_run WHERE id=#{id}</select>
+<select id="count" resultType="long">SELECT COUNT(*) FROM ifd_task_run WHERE source_id=#{sourceId}</select>
+<select id="page" resultType="com.ifielsc.idict.infra.entity.TaskRow"><include refid="com.ifielsc.idict.infra.mapper.Paging.open"/>SELECT <include refid="columns"/> FROM ifd_task_run WHERE source_id=#{sourceId} ORDER BY id DESC <include refid="com.ifielsc.idict.infra.mapper.Paging.close"/></select>
+<insert id="insert">INSERT INTO ifd_task_run(id,source_id,requested_by,task_type,trigger_type,status,started_at,total_count,success_count,failure_count,added_count,changed_count,deleted_count) VALUES(#{id},#{sourceId},#{requestedBy},#{taskType},#{triggerType},'RUNNING',#{startedAt},0,0,0,0,0,0)</insert>
+<update id="finish">UPDATE ifd_task_run SET status=#{status},finished_at=#{finishedAt},total_count=#{totalCount},success_count=#{successCount},failure_count=#{failureCount},added_count=#{addedCount},changed_count=#{changedCount},deleted_count=#{deletedCount},error_code=#{errorCode,jdbcType=VARCHAR},warning_code=#{warningCode,jdbcType=VARCHAR} WHERE id=#{id} AND status='RUNNING'</update>
+<update id="warning">UPDATE ifd_task_run SET warning_code=#{code,jdbcType=VARCHAR},diff_log_ref=#{reference,jdbcType=VARCHAR} WHERE id=#{id}</update>
+<update id="interrupt">UPDATE ifd_task_run SET status='FAILED',error_code='SERVICE_INTERRUPTED',finished_at=#{now} WHERE status='RUNNING'</update>
+<update id="progress">UPDATE ifd_task_run SET total_count=#{total},success_count=#{success},failure_count=#{failure} WHERE id=#{id} AND status='RUNNING'</update>
+</mapper>

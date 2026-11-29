@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.SampleMapper">
+<select id="config" resultType="com.ifielsc.idict.infra.entity.SampleConfigRow">SELECT source_id,account_mode,store_type,row_revision,updated_at FROM ifd_sample_config WHERE source_id=#{source}</select>
+<insert id="insertConfig">INSERT INTO ifd_sample_config(source_id,account_mode,store_type,row_revision,updated_at) VALUES(#{sourceId,jdbcType=BIGINT},#{accountMode,jdbcType=VARCHAR},#{storeType,jdbcType=VARCHAR},#{rowRevision,jdbcType=BIGINT},#{updatedAt,jdbcType=TIMESTAMP})</insert>
+<update id="updateConfig">UPDATE ifd_sample_config SET account_mode=#{accountMode,jdbcType=VARCHAR},store_type=#{storeType,jdbcType=VARCHAR},updated_at=#{updatedAt,jdbcType=TIMESTAMP},row_revision=row_revision+1 WHERE source_id=#{sourceId} AND row_revision=#{rowRevision}</update>
+<select id="account" resultType="com.ifielsc.idict.infra.entity.ReadAccountRow">SELECT source_id,username,credential_cipher FROM ifd_read_account WHERE source_id=#{source}</select>
+<insert id="insertAccount">INSERT INTO ifd_read_account(source_id,username,credential_cipher) VALUES(#{sourceId,jdbcType=BIGINT},#{username,jdbcType=VARCHAR},#{credentialCipher,jdbcType=VARCHAR})</insert>
+<select id="rule" resultType="com.ifielsc.idict.infra.entity.SampleRuleRow">SELECT id,source_id,name,priority,enabled,condition_json,action_json,row_revision,created_at,updated_at FROM ifd_rule WHERE id=#{id} AND kind='SAMPLE'</select>
+<select id="rules" resultType="com.ifielsc.idict.infra.entity.SampleRuleRow">SELECT id,source_id,name,priority,enabled,condition_json,action_json,row_revision,created_at,updated_at FROM ifd_rule WHERE source_id=#{source} AND kind='SAMPLE' ORDER BY priority,id</select>
+<insert id="insertRule">INSERT INTO ifd_rule(id,source_id,name,priority,enabled,condition_json,action_json,row_revision,created_at,updated_at,kind,category_id) VALUES(#{id,jdbcType=BIGINT},#{sourceId,jdbcType=BIGINT},#{name,jdbcType=VARCHAR},#{priority,jdbcType=INTEGER},#{enabled,jdbcType=BOOLEAN},#{conditionJson,jdbcType=VARCHAR},#{actionJson,jdbcType=VARCHAR},#{rowRevision,jdbcType=BIGINT},#{createdAt,jdbcType=TIMESTAMP},#{updatedAt,jdbcType=TIMESTAMP},'SAMPLE',NULL)</insert>
+<update id="updateRule">UPDATE ifd_rule SET name=#{name,jdbcType=VARCHAR},priority=#{priority,jdbcType=INTEGER},enabled=#{enabled,jdbcType=BOOLEAN},condition_json=#{conditionJson,jdbcType=VARCHAR},action_json=#{actionJson,jdbcType=VARCHAR},updated_at=#{updatedAt,jdbcType=TIMESTAMP},row_revision=row_revision+1 WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<select id="sample" resultType="com.ifielsc.idict.infra.entity.SampleRow">SELECT id,source_id,resource_key,store_type,schema_hash,rule_hash,sampled_at,row_count,status,payload,error_code FROM ifd_sample WHERE source_id=#{source} AND resource_key=#{key}</select>
+<select id="samples" resultType="com.ifielsc.idict.infra.entity.SampleRow">SELECT id,source_id,resource_key,store_type,schema_hash,rule_hash,sampled_at,row_count,status,payload,error_code FROM ifd_sample WHERE source_id=#{source} ORDER BY id</select>
+<insert id="insertSample">INSERT INTO ifd_sample(id,source_id,resource_key,store_type,schema_hash,rule_hash,sampled_at,row_count,status,payload,error_code) VALUES(#{id,jdbcType=BIGINT},#{sourceId,jdbcType=BIGINT},#{resourceKey,jdbcType=VARCHAR},#{storeType,jdbcType=VARCHAR},#{schemaHash,jdbcType=VARCHAR},#{ruleHash,jdbcType=VARCHAR},#{sampledAt,jdbcType=TIMESTAMP},#{rowCount,jdbcType=INTEGER},#{status,jdbcType=VARCHAR},#{payload,jdbcType=VARCHAR},#{errorCode,jdbcType=VARCHAR})</insert>
+<update id="updateSample">UPDATE ifd_sample SET store_type=#{storeType,jdbcType=VARCHAR},schema_hash=#{schemaHash,jdbcType=VARCHAR},rule_hash=#{ruleHash,jdbcType=VARCHAR},sampled_at=#{sampledAt,jdbcType=TIMESTAMP},row_count=#{rowCount,jdbcType=INTEGER},status=#{status,jdbcType=VARCHAR},payload=#{payload,jdbcType=VARCHAR},error_code=#{errorCode,jdbcType=VARCHAR} WHERE id=#{id}</update>
+<delete id="deleteAccount">DELETE FROM ifd_read_account WHERE source_id=#{source}</delete>
+<delete id="deleteRule">DELETE FROM ifd_rule WHERE id=#{id} AND kind='SAMPLE'</delete>
+<delete id="deleteSamples">DELETE FROM ifd_sample WHERE source_id=#{source}</delete>
+<delete id="deleteConfig">DELETE FROM ifd_sample_config WHERE source_id=#{source}</delete>
+<update id="sampleFailure">UPDATE ifd_sample SET error_code=#{code,jdbcType=VARCHAR} WHERE source_id=#{source} AND resource_key=#{key}</update>
+<update id="invalidate">UPDATE ifd_sample SET status='INVALID',payload=CASE WHEN store_type='PLATFORM' THEN NULL ELSE payload END WHERE source_id=#{source}<if test="key != null"> AND resource_key=#{key}</if></update>
+<update id="clearPayload">UPDATE ifd_sample SET payload=NULL WHERE id=#{id} AND payload=#{payload} AND status='INVALID'</update>
+</mapper>

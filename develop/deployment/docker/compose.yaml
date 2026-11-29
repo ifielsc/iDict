@@ -1,0 +1,39 @@
+# Copyright (c) 2026 ifielsc
+# SPDX-License-Identifier: MIT
+name: idict
+services:
+  idict:
+    image: ${IDICT_IMAGE:-idict:1.0.0}
+    pull_policy: never
+    platform: linux/amd64
+    restart: unless-stopped
+    stop_grace_period: 120s
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 2g
+    environment:
+      TZ: ${IDICT_TIMEZONE:?Set IDICT_TIMEZONE to the server local time zone}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    ports:
+      - "${IDICT_BIND_ADDRESS:-127.0.0.1}:${IDICT_PORT:-8080}:8080"
+    volumes:
+      - ./config:/config:ro
+      - ./drivers:/drivers:ro
+      - idict-data:/var/lib/idict
+      - ./secrets/connection.key:/var/lib/idict/secrets/connection.key:ro
+    secrets:
+      - source: bootstrap
+        target: bootstrap.properties
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+secrets:
+  bootstrap:
+    file: ./secrets/bootstrap.properties
+volumes:
+  idict-data:

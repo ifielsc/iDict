@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.GrantMapper">
+
+<sql id="cols">id,role_id,action,effect,scope_type,source_id,schema_key,resource_key,row_revision,created_at,updated_at</sql>
+<sql id="enabled"><choose><when test="_databaseId == 'postgresql'">TRUE</when><otherwise>1</otherwise></choose></sql>
+<select id="forUser" resultType="com.ifielsc.idict.infra.entity.GrantRow">SELECT g.* FROM ifd_grant g JOIN ifd_role r ON r.id=g.role_id JOIN ifd_user_role ur ON ur.role_id=r.id JOIN ifd_user u ON u.id=ur.user_id WHERE u.id=#{userId} AND u.enabled=<include refid="enabled"/> AND r.enabled=<include refid="enabled"/> ORDER BY g.id</select>
+<select id="forRole" resultType="com.ifielsc.idict.infra.entity.GrantRow">SELECT <include refid="cols"/> FROM ifd_grant WHERE role_id=#{roleId} ORDER BY id</select>
+<select id="find" resultType="com.ifielsc.idict.infra.entity.GrantRow">SELECT <include refid="cols"/> FROM ifd_grant WHERE id=#{id}</select>
+<insert id="insert">INSERT INTO ifd_grant (id,role_id,action,effect,scope_type,source_id,schema_key,resource_key,row_revision,created_at,updated_at) VALUES (#{id},#{roleId},#{action},#{effect},#{scopeType},#{sourceId,jdbcType=BIGINT},#{schemaKey,jdbcType=VARCHAR},#{resourceKey,jdbcType=VARCHAR},1,#{createdAt},#{updatedAt})</insert>
+<update id="update">UPDATE ifd_grant SET action=#{action},effect=#{effect},scope_type=#{scopeType},source_id=#{sourceId,jdbcType=BIGINT},schema_key=#{schemaKey,jdbcType=VARCHAR},resource_key=#{resourceKey,jdbcType=VARCHAR},row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<delete id="delete">DELETE FROM ifd_grant WHERE id=#{id}</delete>
+<update id="touchRole">UPDATE ifd_role SET row_revision=row_revision+1,updated_at=#{now} WHERE id=#{id}</update>
+<update id="touchSource">UPDATE ifd_datasource SET content_revision=content_revision+1 WHERE id=#{id}</update>
+<update id="touchSourceRoles">UPDATE ifd_role SET row_revision=row_revision+1 WHERE id IN (SELECT role_id FROM ifd_grant WHERE source_id=#{id})</update>
+<update id="touchRoleSources">UPDATE ifd_datasource SET content_revision=content_revision+1 WHERE id IN (SELECT source_id FROM ifd_grant WHERE role_id=#{id})</update>
+<delete id="deleteRole">DELETE FROM ifd_grant WHERE role_id=#{id}</delete>
+<select id="countSource" resultType="long">SELECT COUNT(*) FROM ifd_grant WHERE source_id=#{id}</select>
+<delete id="deleteSource">DELETE FROM ifd_grant WHERE source_id=#{id}</delete>
+
+</mapper>

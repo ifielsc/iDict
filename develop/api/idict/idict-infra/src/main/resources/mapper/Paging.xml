@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.Paging">
+  <!-- The inner query owns a stable ORDER BY. ROWNUM is applied only after that ordering. -->
+  <sql id="open">
+    <if test="_databaseId == 'oracle'">
+      SELECT * FROM (SELECT ifd_page.*, ROWNUM ifd_rownum FROM (
+    </if>
+  </sql>
+  <sql id="close">
+    <choose>
+      <when test="_databaseId == 'oracle'">
+        ) ifd_page WHERE ROWNUM &lt;= (#{offset} + #{limit})) WHERE ifd_rownum &gt; #{offset}
+      </when>
+      <when test="_databaseId == 'sqlserver'">OFFSET #{offset} ROWS FETCH NEXT #{limit} ROWS ONLY</when>
+      <otherwise>LIMIT #{limit} OFFSET #{offset}</otherwise>
+    </choose>
+  </sql>
+</mapper>

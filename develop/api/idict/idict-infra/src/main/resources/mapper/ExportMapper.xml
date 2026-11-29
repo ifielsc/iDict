@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.ExportMapper">
+<select id="find" resultType="com.ifielsc.idict.infra.entity.ExportRow">SELECT * FROM ifd_export_file WHERE id=#{id}</select>
+<select id="forUser" resultType="com.ifielsc.idict.infra.entity.ExportRow">
+<if test="_databaseId == 'oracle'">SELECT * FROM (</if>
+SELECT <if test="_databaseId == 'sqlserver'">TOP 100</if> * FROM ifd_export_file WHERE requested_by=#{actor} ORDER BY id DESC
+<choose><when test="_databaseId == 'oracle'">) WHERE ROWNUM &lt;= 100</when><when test="_databaseId != 'sqlserver'">LIMIT 100</when></choose>
+</select>
+<select id="forSource" resultType="com.ifielsc.idict.infra.entity.ExportRow">SELECT e.* FROM ifd_export_file e JOIN ifd_export_source s ON s.export_id=e.id WHERE s.source_id=#{source}</select>
+<select id="expired" resultType="com.ifielsc.idict.infra.entity.ExportRow">SELECT * FROM ifd_export_file WHERE expires_at &lt;= #{now}</select>
+<insert id="insert">INSERT INTO ifd_export_file(id,requested_by,format,locale,status,request_json,manifest_json,policy_version,object_count,started_at,finished_at,expires_at,error_code,storage_key) VALUES(#{id},#{requestedBy},#{format},#{locale},#{status},#{requestJson},#{manifestJson},#{policyVersion},#{objectCount},#{startedAt},#{finishedAt,jdbcType=TIMESTAMP},#{expiresAt},#{errorCode,jdbcType=VARCHAR},#{storageKey,jdbcType=VARCHAR})</insert>
+<insert id="link">INSERT INTO ifd_export_source(export_id,source_id) VALUES(#{id},#{source})</insert>
+<update id="finish">UPDATE ifd_export_file SET status=#{status},error_code=#{error},finished_at=#{now} WHERE id=#{id}</update>
+<update id="finishDocument">UPDATE ifd_export_file SET status='SUCCESS',error_code=NULL,manifest_json=#{manifest},finished_at=#{now} WHERE id=#{id}</update>
+<update id="finishSql">UPDATE ifd_export_file SET status=#{status},error_code=#{error},manifest_json=#{manifest},finished_at=#{now} WHERE id=#{id}</update>
+<delete id="removeLinks">DELETE FROM ifd_export_source WHERE export_id=#{id}</delete>
+<delete id="remove">DELETE FROM ifd_export_file WHERE id=#{id}</delete>
+<update id="interrupt">UPDATE ifd_export_file SET status='FAILED',error_code='EXPORT_INTERRUPTED',finished_at=#{now} WHERE status='RUNNING'</update>
+</mapper>

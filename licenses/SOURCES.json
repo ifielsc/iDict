@@ -1,0 +1,70 @@
+{
+  "purpose": "Unmodified supplemental upstream notices for runtime dependencies whose binary archives omit the full text; retain embedded JAR notices as well.",
+  "components": [
+    {
+      "file": "Apache-2.0.txt",
+      "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "EPL-2.0.txt",
+      "source": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt",
+      "sha256": "0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303"
+    },
+    {
+      "file": "logback-1.5.34.txt",
+      "source": "https://raw.githubusercontent.com/qos-ch/logback/v_1.5.34/LICENSE.txt",
+      "sha256": "f1eedf4f2cb9e901d6ae549a06d0c20dcde0136d37e38b50adaf51d4673f66d2"
+    },
+    {
+      "file": "curvesapi.txt",
+      "source": "https://raw.githubusercontent.com/virtuald/curvesapi/master/license.txt",
+      "sha256": "41d082bdc9a223799e90d6e0bf4da4cdc2da2babf361985ea7bfcdc587154f21"
+    },
+    {
+      "file": "mssql-jdbc-13.4.0.txt",
+      "source": "https://raw.githubusercontent.com/microsoft/mssql-jdbc/v13.4.0/LICENSE",
+      "sha256": "96783d7ed4ff39e20c9ae6642ac6de02692ec8909e9910700e3694d68211ee97"
+    },
+    {
+      "file": "jopt-simple-5.0.4.txt",
+      "source": "https://raw.githubusercontent.com/jopt-simple/jopt-simple/jopt-simple-5.0.4/LICENSE.txt",
+      "sha256": "91d37fd637f457bd1f95b288f8eb6d33df6ea9de7a76e766ec8cf71f2bf71406"
+    },
+    {
+      "file": "redis-authx-core.txt",
+      "source": "https://raw.githubusercontent.com/redis/jvm-redis-authx-entraid/v0.1.1-beta2/LICENSE",
+      "sha256": "bce18846018d0abb9b4c9a3751755d36ae87de2f23872b8124a83321a86ed58f"
+    },
+    {
+      "file": "MIT-0.txt",
+      "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT-0.txt",
+      "sha256": "59746d6285ffa44bfc7ecada352aa5d6a20dc8eab418a60ce091cc739012c135"
+    },
+    {
+      "file": "CC0-1.0.txt",
+      "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/CC0-1.0.txt",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "file": "mssql-shaded-mssql-googlecode-concurrentlinkedhashmap-LICENSE.txt",
+      "source": "https://repo.maven.apache.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.4.0.jre11/mssql-jdbc-13.4.0.jre11-sources.jar!/mssql/googlecode/concurrentlinkedhashmap/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "file": "mssql-shaded-mssql-googlecode-cityhash-NOTICE.txt",
+      "source": "https://repo.maven.apache.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.4.0.jre11/mssql-jdbc-13.4.0.jre11-sources.jar!/mssql/googlecode/cityhash/NOTICE",
+      "sha256": "59732a3d036e04fd21fc99a60a1ed0c2587a0793853540d8ef603aa4a5c9436a"
+    },
+    {
+      "file": "mssql-shaded-mssql-googlecode-concurrentlinkedhashmap-NOTICE.txt",
+      "source": "https://repo.maven.apache.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.4.0.jre11/mssql-jdbc-13.4.0.jre11-sources.jar!/mssql/googlecode/concurrentlinkedhashmap/NOTICE",
+      "sha256": "2187c7441a15d99ef64e99bb2782f2f9f399f5143553f807315a0f7202a9e0bd"
+    },
+    {
+      "file": "mssql-shaded-mssql-googlecode-cityhash-LICENSE.txt",
+      "source": "https://repo.maven.apache.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.4.0.jre11/mssql-jdbc-13.4.0.jre11-sources.jar!/mssql/googlecode/cityhash/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
+}

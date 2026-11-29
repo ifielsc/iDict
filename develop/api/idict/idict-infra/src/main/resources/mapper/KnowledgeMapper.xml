@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.KnowledgeMapper">
+
+<sql id="noteTable"><choose><when test="column != null">ifd_column_note</when><otherwise>ifd_object_note</otherwise></choose></sql>
+<select id="note" resultType="com.ifielsc.idict.infra.entity.NoteRow">SELECT id,source_id,resource_key,<choose><when test="column != null">column_key,comment_mode,comment_override,description,NULL AS update_frequency,NULL AS business_updated_at</when><otherwise>NULL AS column_key,comment_mode,comment_override,description,update_frequency,business_updated_at</otherwise></choose>,row_revision,created_at,updated_at,<choose><when test="column != null">field_label_override,field_remark_override,field_pair_set</when><otherwise>NULL AS field_label_override,NULL AS field_remark_override,0 AS field_pair_set</otherwise></choose>,<choose><when test="column != null">NULL</when><otherwise>visible_to_users</otherwise></choose> AS visible_to_users FROM <include refid="noteTable"/> WHERE source_id=#{source} AND resource_key=#{key}<if test="column != null"> AND column_key=#{column}</if></select>
+<select id="visibleToUsers" resultType="java.lang.Boolean">SELECT visible_to_users FROM ifd_object_note WHERE source_id=#{source} AND resource_key=#{key}</select>
+<insert id="insertNote">INSERT INTO <choose><when test="columnKey != null">ifd_column_note</when><otherwise>ifd_object_note</otherwise></choose> (id,source_id,resource_key,<if test="columnKey != null">column_key,</if>comment_mode,comment_override,description,<if test="columnKey == null">update_frequency,business_updated_at,visible_to_users,</if>row_revision,created_at,updated_at<if test="columnKey != null">,field_label_override,field_remark_override,field_pair_set</if>) VALUES (#{id},#{sourceId},#{resourceKey},<if test="columnKey != null">#{columnKey},</if>#{commentMode},#{commentOverride,jdbcType=VARCHAR},#{description,jdbcType=VARCHAR},<if test="columnKey == null">#{updateFrequency,jdbcType=VARCHAR},#{businessUpdatedAt,jdbcType=TIMESTAMP},#{visibleToUsers,jdbcType=BOOLEAN},</if>1,#{createdAt},#{updatedAt}<if test="columnKey != null">,#{fieldLabelOverride,jdbcType=VARCHAR},#{fieldRemarkOverride,jdbcType=VARCHAR},#{fieldPairSet}</if>)</insert>
+<update id="updateNote">UPDATE <choose><when test="columnKey != null">ifd_column_note</when><otherwise>ifd_object_note</otherwise></choose> SET comment_mode=#{commentMode},comment_override=#{commentOverride,jdbcType=VARCHAR},description=#{description,jdbcType=VARCHAR},<if test="columnKey == null">update_frequency=#{updateFrequency,jdbcType=VARCHAR},business_updated_at=#{businessUpdatedAt,jdbcType=TIMESTAMP},visible_to_users=#{visibleToUsers,jdbcType=BOOLEAN},</if><if test="columnKey != null">field_label_override=#{fieldLabelOverride,jdbcType=VARCHAR},field_remark_override=#{fieldRemarkOverride,jdbcType=VARCHAR},field_pair_set=#{fieldPairSet},</if>row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<select id="categories" resultType="com.ifielsc.idict.infra.entity.CategoryRow">SELECT * FROM ifd_category WHERE source_id=#{source} ORDER BY sort_order,id</select>
+<select id="category" resultType="com.ifielsc.idict.infra.entity.CategoryRow">SELECT * FROM ifd_category WHERE id=#{id}</select>
+<insert id="insertCategory">INSERT INTO ifd_category(id,source_id,parent_id,name,sort_order,row_revision,created_at,updated_at) VALUES(#{id},#{sourceId},#{parentId,jdbcType=BIGINT},#{name},#{sortOrder},1,#{createdAt},#{updatedAt})</insert>
+<update id="updateCategory">UPDATE ifd_category SET parent_id=#{parentId,jdbcType=BIGINT},name=#{name},sort_order=#{sortOrder},row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<delete id="deleteCategory">DELETE FROM ifd_category WHERE id=#{id}</delete>
+<select id="categoryReferences" resultType="long">SELECT (SELECT COUNT(*) FROM ifd_category WHERE parent_id=#{id})+(SELECT COUNT(*) FROM ifd_object_category WHERE category_id=#{id})+(SELECT COUNT(*) FROM ifd_rule WHERE category_id=#{id}) <if test="_databaseId == 'oracle'">FROM dual</if></select>
+<select id="assignment" resultType="com.ifielsc.idict.infra.entity.AssignmentRow">SELECT * FROM ifd_object_category WHERE source_id=#{source} AND resource_key=#{key}</select>
+<insert id="insertAssignment">INSERT INTO ifd_object_category(id,source_id,resource_key,category_id,assignment_origin,row_revision,updated_at) VALUES(#{id},#{sourceId},#{resourceKey},#{categoryId,jdbcType=BIGINT},#{assignmentOrigin},1,#{updatedAt})</insert>
+<update id="updateAssignment">UPDATE ifd_object_category SET category_id=#{categoryId,jdbcType=BIGINT},assignment_origin=#{assignmentOrigin},row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id}</update>
+<delete id="deleteAssignment">DELETE FROM ifd_object_category WHERE source_id=#{source} AND resource_key=#{key}</delete>
+<select id="rules" resultType="com.ifielsc.idict.infra.entity.RuleRow">SELECT id,source_id,kind,name,priority,enabled,condition_json,category_id,row_revision,created_at,updated_at FROM ifd_rule WHERE source_id=#{source} AND kind='CATEGORY' ORDER BY priority,id</select>
+<select id="rule" resultType="com.ifielsc.idict.infra.entity.RuleRow">SELECT id,source_id,kind,name,priority,enabled,condition_json,category_id,row_revision,created_at,updated_at FROM ifd_rule WHERE id=#{id} AND kind='CATEGORY'</select>
+<insert id="insertRule">INSERT INTO ifd_rule(id,source_id,kind,name,priority,enabled,condition_json,category_id,row_revision,created_at,updated_at) VALUES(#{id},#{sourceId},#{kind},#{name},#{priority},#{enabled},#{conditionJson},#{categoryId},1,#{createdAt},#{updatedAt})</insert>
+<update id="updateRule">UPDATE ifd_rule SET name=#{name},priority=#{priority},enabled=#{enabled},condition_json=#{conditionJson},category_id=#{categoryId},row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<delete id="deleteRule">DELETE FROM ifd_rule WHERE id=#{id}</delete>
+<select id="attachments" resultType="com.ifielsc.idict.infra.entity.AttachmentRow">SELECT * FROM ifd_attachment WHERE source_id=#{source} AND owner_resource_key=#{key} ORDER BY id</select>
+<select id="attachment" resultType="com.ifielsc.idict.infra.entity.AttachmentRow">SELECT * FROM ifd_attachment WHERE id=#{id}</select>
+<insert id="insertAttachment">INSERT INTO ifd_attachment(id,source_id,owner_resource_key,storage_key,mime_type,size_bytes,original_name,created_at) VALUES(#{id},#{sourceId},#{ownerResourceKey},#{storageKey},#{mimeType},#{sizeBytes},#{originalName},#{createdAt})</insert>
+<delete id="deleteAttachment">DELETE FROM ifd_attachment WHERE id=#{id}</delete>
+<update id="touch">UPDATE ifd_datasource SET content_revision=content_revision+1 WHERE id=#{source}</update>
+<select id="noteCount" resultType="long">SELECT COUNT(*)+(SELECT COUNT(*) FROM ifd_column_note WHERE source_id=#{source}) FROM ifd_object_note WHERE source_id=#{source}</select>
+<select id="attachmentCount" resultType="long">SELECT COUNT(*) FROM ifd_attachment WHERE source_id=#{source}</select>
+<select id="categoryCount" resultType="long">SELECT COUNT(*) FROM ifd_category WHERE source_id=#{source}</select>
+<select id="assignmentCount" resultType="long">SELECT COUNT(*) FROM ifd_object_category WHERE source_id=#{source}</select>
+<select id="ruleCount" resultType="long">SELECT COUNT(*) FROM ifd_rule WHERE source_id=#{source}</select>
+<delete id="deleteObjectNotes">DELETE FROM ifd_object_note WHERE source_id=#{source}</delete>
+<delete id="deleteColumnNotes">DELETE FROM ifd_column_note WHERE source_id=#{source}</delete>
+<delete id="deleteAttachments">DELETE FROM ifd_attachment WHERE source_id=#{source}</delete>
+<delete id="deleteCategories">DELETE FROM ifd_category WHERE source_id=#{source}</delete>
+<delete id="deleteAssignments">DELETE FROM ifd_object_category WHERE source_id=#{source}</delete>
+<delete id="deleteRules">DELETE FROM ifd_rule WHERE source_id=#{source}</delete>
+
+<select id="commentPolicy" resultType="com.ifielsc.idict.infra.entity.CommentPolicyRow">SELECT source_id,parse_type,rule_text,row_revision FROM ifd_comment_policy WHERE source_id=#{source}</select>
+<insert id="insertCommentPolicy">INSERT INTO ifd_comment_policy(source_id,parse_type,rule_text,row_revision) VALUES(#{sourceId},#{parseType},#{ruleText,jdbcType=VARCHAR},1)</insert>
+<update id="updateCommentPolicy">UPDATE ifd_comment_policy SET parse_type=#{parseType},rule_text=#{ruleText,jdbcType=VARCHAR},row_revision=row_revision+1 WHERE source_id=#{sourceId} AND row_revision=#{rowRevision}</update>
+<delete id="deleteCommentPolicy">DELETE FROM ifd_comment_policy WHERE source_id=#{source}</delete>
+<select id="legacyColumnNotes" resultType="com.ifielsc.idict.infra.entity.NoteRow">SELECT id,source_id,resource_key,column_key,comment_mode,comment_override,description,NULL AS update_frequency,NULL AS business_updated_at,row_revision,created_at,updated_at,field_label_override,field_remark_override,field_pair_set,NULL AS visible_to_users FROM ifd_column_note WHERE source_id=#{source} AND comment_mode='OVERRIDE' AND field_pair_set=0</select>
+<select id="columnNotes" resultType="com.ifielsc.idict.infra.entity.NoteRow">SELECT id,source_id,resource_key,column_key,comment_mode,comment_override,description,NULL AS update_frequency,NULL AS business_updated_at,row_revision,created_at,updated_at,field_label_override,field_remark_override,field_pair_set,NULL AS visible_to_users FROM ifd_column_note WHERE source_id=#{source} AND resource_key=#{key}</select>
+<update id="migrateColumnPair">UPDATE ifd_column_note SET field_label_override=#{label,jdbcType=VARCHAR},field_remark_override=#{remark,jdbcType=VARCHAR},field_pair_set=1,row_revision=row_revision+1 WHERE id=#{id} AND field_pair_set=0</update>
+</mapper>

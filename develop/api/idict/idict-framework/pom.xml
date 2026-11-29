@@ -1,0 +1,42 @@
+<?xml version="1.0" ?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.ifielsc</groupId>
+        <artifactId>idict</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    <artifactId>idict-framework</artifactId>
+    <dependencies>
+        <dependency>
+            <groupId>com.ifielsc</groupId>
+            <artifactId>idict-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.ifielsc</groupId>
+            <artifactId>idict-spi</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.ifielsc</groupId>
+            <artifactId>idict-infra</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
+            <version>3.0.4</version>
+        </dependency>
+    </dependencies>
+</project>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.OverviewMapper">
+<!-- Only OverviewService may expose these installation-wide aggregates, after SYSTEM_MANAGE. -->
+<sql id="uncategorized">NOT EXISTS (SELECT 1 FROM ifd_object_category oc WHERE oc.source_id=o.source_id AND oc.resource_key=o.resource_key AND oc.category_id IS NOT NULL)</sql>
+<select id="counts" resultType="com.ifielsc.idict.infra.mapper.OverviewMapper$Counts">
+SELECT totals.table_count,totals.view_count,fields.field_count
+FROM (SELECT COALESCE(SUM(CASE WHEN object_type='TABLE' THEN 1 ELSE 0 END),0) AS table_count,
+COALESCE(SUM(CASE WHEN object_type IN ('VIEW','MATERIALIZED_VIEW') THEN 1 ELSE 0 END),0) AS view_count
+FROM ifd_meta_object WHERE object_type IN ('TABLE','VIEW','MATERIALIZED_VIEW')) totals
+CROSS JOIN (SELECT COUNT(*) AS field_count FROM ifd_meta_column c JOIN ifd_meta_object f ON f.id=c.object_id
+WHERE f.object_type IN ('TABLE','VIEW','MATERIALIZED_VIEW')) fields
+</select>
+<select id="sources" resultType="com.ifielsc.idict.infra.mapper.OverviewMapper$Source">
+SELECT d.id,d.name,(SELECT COUNT(*) FROM ifd_meta_object o WHERE o.source_id=d.id AND o.object_type IN ('TABLE','VIEW','MATERIALIZED_VIEW') AND <include refid="uncategorized"/>) AS uncategorized_count FROM ifd_datasource d ORDER BY d.id
+</select>
+<select id="sampleViewCount" resultType="long">SELECT COUNT(*) FROM ifd_meta_object WHERE object_type='VIEW'</select>
+<sql id="taskColumns">t.id,t.source_id,d.name AS source_name,t.task_type,t.status,t.finished_at</sql>
+<select id="recentTasks" resultType="com.ifielsc.idict.infra.mapper.OverviewMapper$Task"><bind name="offset" value="0"/><bind name="limit" value="3"/><include refid="com.ifielsc.idict.infra.mapper.Paging.open"/>
+SELECT <include refid="taskColumns"/> FROM ifd_task_run t JOIN ifd_datasource d ON d.id=t.source_id
+WHERE t.task_type IN ('METADATA_SYNC','SAMPLE_SYNC') AND t.finished_at IS NOT NULL
+ORDER BY t.finished_at DESC,t.id DESC
+<include refid="com.ifielsc.idict.infra.mapper.Paging.close"/>
+</select>
+<select id="attentionTasks" resultType="com.ifielsc.idict.infra.mapper.OverviewMapper$Task">
+SELECT <include refid="taskColumns"/> FROM ifd_task_run t JOIN ifd_datasource d ON d.id=t.source_id
+WHERE t.task_type IN ('METADATA_SYNC','SAMPLE_SYNC') AND t.status IN ('FAILED','PARTIAL_SUCCESS','RUNNING')
+AND NOT EXISTS (SELECT 1 FROM ifd_task_run n WHERE n.source_id=t.source_id AND n.task_type=t.task_type AND n.id&gt;t.id)
+ORDER BY t.id DESC
+</select>
+<select id="samples" resultType="com.ifielsc.idict.infra.mapper.OverviewMapper$Sample">
+SELECT o.id AS object_id,o.source_id,s.store_type,s.rule_hash,
+CASE WHEN s.store_type='REDIS' THEN s.payload ELSE NULL END AS reference
+FROM ifd_sample s JOIN ifd_meta_object o ON o.source_id=s.source_id AND o.resource_key=s.resource_key
+WHERE o.object_type IN ('TABLE','VIEW') AND s.status='VALID' AND s.error_code IS NULL
+AND s.schema_hash=o.structure_hash AND s.row_count&gt;0 AND s.payload IS NOT NULL
+</select>
+<select id="redisReference" resultType="string">SELECT s.payload FROM ifd_sample s JOIN ifd_meta_object o ON o.source_id=s.source_id AND o.resource_key=s.resource_key WHERE o.id=#{objectId} AND s.store_type='REDIS'</select>
+</mapper>

@@ -1,0 +1,9 @@
+packages:
+  - .
+strictPeerDependencies: true
+registry: https://registry.npmjs.org/
+allowBuilds:
+  esbuild: true
+  vue-demi: true
+overrides:
+  vdirs: file:./packages/ui-directives

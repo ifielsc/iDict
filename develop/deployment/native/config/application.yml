@@ -1,0 +1,31 @@
+# Copyright (c) 2026 ifielsc
+# SPDX-License-Identifier: MIT
+# Edit this copied file in IDICT_HOME/config, never in the release directory.
+# 在 IDICT_HOME/config 中修改复制后的配置，不要修改安装包模板。
+server:
+  address: ${IDICT_BIND_ADDRESS:127.0.0.1}
+  port: ${IDICT_PORT:8080}
+  shutdown: graceful
+management:
+  health:
+    # Redis is optional; collection/query failures remain visible in task records.
+    # Redis 为可选存储，故障仍由样例任务记录报告。
+    redis:
+      enabled: false
+spring:
+  flyway:
+    locations: classpath:db/release/${idict.platform-db}
+  lifecycle:
+    timeout-per-shutdown-phase: 60s
+  datasource:
+    url: ${IDICT_JDBC_URL:jdbc:sqlite:${IDICT_HOME}/data/platform.db}
+    username: ${IDICT_JDBC_USERNAME:}
+    password: ${IDICT_JDBC_PASSWORD:}
+idict:
+  platform-db: ${IDICT_PLATFORM_DB:sqlite}
+  runtime-directory: ${IDICT_HOME}
+  export:
+    word-engine: ${IDICT_WORD_ENGINE:}
+# Optional / 可选：idict.source.connect-timeout (5s), read-timeout (30s),
+# idict.metadata.collection-timeout (3m), idict.export.retention (24h),
+# idict.export.word-timeout (3m), idict.differences.retention (30d).

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.UserMapper">
+<sql id="safeColumns">id, login_name, NULL AS password_hash, enabled, locale, auth_version, row_revision, created_at, updated_at, display_name, department, phone, email, remark</sql>
+<select id="selectByLogin" resultType="com.ifielsc.idict.infra.entity.UserRow">SELECT id,login_name,password_hash,enabled,locale,auth_version,row_revision,created_at,updated_at,display_name,department,phone,email,remark FROM ifd_user WHERE login_name=#{login}</select>
+<select id="selectCredentials" resultType="com.ifielsc.idict.infra.entity.UserRow">SELECT id,login_name,password_hash,enabled,locale,auth_version,row_revision,created_at,updated_at,display_name,department,phone,email,remark FROM ifd_user WHERE id=#{id}</select>
+<sql id="filters"><where>
+<if test="term != null">(login_name LIKE #{term} ESCAPE '!' OR display_name LIKE #{term} ESCAPE '!' OR department LIKE #{term} ESCAPE '!')</if>
+<if test="enabled != null">AND enabled=#{enabled}</if>
+<if test="role != null">AND EXISTS (SELECT 1 FROM ifd_user_role ur WHERE ur.user_id=ifd_user.id AND ur.role_id=#{role})</if>
+</where></sql>
+<select id="selectById" resultType="com.ifielsc.idict.infra.entity.UserRow">SELECT <include refid="safeColumns"/> FROM ifd_user WHERE id=#{id}</select>
+<select id="count" resultType="long">SELECT COUNT(*) FROM ifd_user <include refid="filters"/></select>
+<select id="selectPage" resultType="com.ifielsc.idict.infra.entity.UserRow"><include refid="com.ifielsc.idict.infra.mapper.Paging.open"/>SELECT <include refid="safeColumns"/> FROM ifd_user <include refid="filters"/> ORDER BY id <include refid="com.ifielsc.idict.infra.mapper.Paging.close"/></select>
+<select id="selectRoles" resultType="com.ifielsc.idict.infra.entity.RoleRow">SELECT r.id,r.code,r.name,r.enabled,r.system_admin,r.row_revision,r.created_at,r.updated_at FROM ifd_role r JOIN ifd_user_role ur ON ur.role_id=r.id WHERE ur.user_id=#{id} ORDER BY r.id</select>
+<insert id="insert">INSERT INTO ifd_user(id,login_name,password_hash,enabled,locale,auth_version,row_revision,created_at,updated_at,display_name,department,phone,email,remark) VALUES(#{id},#{loginName},#{passwordHash},#{enabled},#{locale},#{authVersion},#{rowRevision},#{createdAt},#{updatedAt},#{displayName},#{department},#{phone},#{email},#{remark})</insert>
+<update id="update">UPDATE ifd_user SET enabled=#{enabled},locale=#{locale},display_name=#{displayName},department=#{department},phone=#{phone},email=#{email},remark=#{remark},auth_version=#{authVersion},row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<update id="updateProfile">UPDATE ifd_user SET display_name=#{displayName},phone=#{phone},email=#{email},locale=#{locale},row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<update id="updatePassword">UPDATE ifd_user SET password_hash=#{hash},auth_version=auth_version+1,row_revision=row_revision+1,updated_at=#{now} WHERE id=#{id} AND row_revision=#{revision}</update>
+<delete id="delete">DELETE FROM ifd_user WHERE id=#{id}</delete>
+<delete id="deleteRoles">DELETE FROM ifd_user_role WHERE user_id=#{id}</delete>
+<insert id="insertRole">INSERT INTO ifd_user_role(user_id,role_id) VALUES(#{id},#{roleId})</insert>
+<update id="updateLocale">UPDATE ifd_user SET locale=#{locale}, updated_at=#{now}, row_revision=row_revision+1 WHERE id=#{id}</update>
+<select id="countAdministrators" resultType="long">SELECT COUNT(DISTINCT u.id) FROM ifd_user u JOIN ifd_user_role ur ON u.id=ur.user_id JOIN ifd_role r ON r.id=ur.role_id WHERE u.enabled=<choose><when test="_databaseId == 'postgresql'">TRUE</when><otherwise>1</otherwise></choose> AND r.enabled=<choose><when test="_databaseId == 'postgresql'">TRUE</when><otherwise>1</otherwise></choose> AND r.system_admin=<choose><when test="_databaseId == 'postgresql'">TRUE</when><otherwise>1</otherwise></choose></select>
+</mapper>

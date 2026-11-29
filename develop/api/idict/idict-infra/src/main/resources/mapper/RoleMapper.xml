@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.RoleMapper">
+<sql id="columns">id,code,name,enabled,system_admin,row_revision,created_at,updated_at</sql>
+<select id="selectById" resultType="com.ifielsc.idict.infra.entity.RoleRow">SELECT <include refid="columns"/> FROM ifd_role WHERE id=#{id}</select>
+<select id="selectByCode" resultType="com.ifielsc.idict.infra.entity.RoleRow">SELECT <include refid="columns"/> FROM ifd_role WHERE code=#{code}</select>
+<select id="count" resultType="long">SELECT COUNT(*) FROM ifd_role <where><if test="term != null">LOWER(code) LIKE #{term} ESCAPE '!' OR LOWER(name) LIKE #{term} ESCAPE '!'</if></where></select>
+<select id="selectPage" resultType="com.ifielsc.idict.infra.entity.RoleRow"><include refid="com.ifielsc.idict.infra.mapper.Paging.open"/>SELECT <include refid="columns"/> FROM ifd_role <where><if test="term != null">LOWER(code) LIKE #{term} ESCAPE '!' OR LOWER(name) LIKE #{term} ESCAPE '!'</if></where> ORDER BY id <include refid="com.ifielsc.idict.infra.mapper.Paging.close"/></select>
+<insert id="insert">INSERT INTO ifd_role(id,code,name,enabled,system_admin,row_revision,created_at,updated_at) VALUES(#{id},#{code},#{name},#{enabled},#{systemAdmin},#{rowRevision},#{createdAt},#{updatedAt})</insert>
+<update id="update">UPDATE ifd_role SET name=#{name},enabled=#{enabled},row_revision=row_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<delete id="delete">DELETE FROM ifd_role WHERE id=#{id}</delete>
+<select id="countReferences" resultType="long">SELECT COUNT(*) FROM ifd_user_role WHERE role_id=#{id}</select>
+</mapper>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.AuditMapper">
+<sql id="columns">id,actor_id,action,target_id,occurred_at,result_code,summary,target_type,source_id,source_name,trace_id,actor_name,target_name</sql>
+<insert id="insert">INSERT INTO ifd_audit_log(<include refid="columns"/>) VALUES(#{id},#{actorId},#{action},#{targetId},#{occurredAt},#{resultCode},#{summary,jdbcType=VARCHAR},#{targetType},#{sourceId},#{sourceName},#{traceId},#{actorName},#{targetName})</insert>
+<sql id="filter"><where>
+<if test="filter.from != null">occurred_at &gt;= #{filter.from}</if>
+<if test="filter.until != null">AND occurred_at &lt; #{filter.until}</if>
+<if test="filter.actor != null">AND (LOWER(actor_name) LIKE #{filter.actor} ESCAPE '!' OR actor_id IN (SELECT id FROM ifd_user WHERE LOWER(login_name) LIKE #{filter.actor} ESCAPE '!'))</if>
+<if test="filter.action != null">AND action=#{filter.action}</if>
+<if test="filter.result != null">AND result_code=#{filter.result}</if>
+<if test="filter.source != null">AND source_id=#{filter.source}</if>
+<if test="filter.target != null">AND (LOWER(target_name) LIKE #{filter.target} ESCAPE '!' OR LOWER(source_name) LIKE #{filter.target} ESCAPE '!')</if>
+<if test="!filter.actions.isEmpty()">AND action <if test="filter.otherAction">NOT</if> IN
+<foreach collection="filter.actions" item="code" open="(" separator="," close=")">#{code}</foreach></if>
+<if test="!filter.results.isEmpty()">AND result_code <if test="filter.otherResult">NOT</if> IN
+<foreach collection="filter.results" item="code" open="(" separator="," close=")">#{code}</foreach></if>
+</where></sql>
+<select id="page" resultType="com.ifielsc.idict.infra.entity.AuditRow"><include refid="com.ifielsc.idict.infra.mapper.Paging.open"/>SELECT <include refid="columns"/> FROM ifd_audit_log <include refid="filter"/> ORDER BY occurred_at DESC,id DESC <include refid="com.ifielsc.idict.infra.mapper.Paging.close"/></select>
+<select id="count" resultType="long">SELECT COUNT(*) FROM ifd_audit_log <include refid="filter"/></select>
+<select id="find" resultType="com.ifielsc.idict.infra.entity.AuditRow">SELECT <include refid="columns"/> FROM ifd_audit_log WHERE id=#{id}</select>
+<select id="actorName" resultType="string">SELECT login_name FROM ifd_user WHERE id=#{id}</select>
+<select id="sourceName" resultType="string">SELECT name FROM ifd_datasource WHERE id=#{id}</select>
+<select id="target" resultType="com.ifielsc.idict.infra.mapper.AuditMapper$Target">
+<choose>
+<when test="type == 'USER'">SELECT NULL AS source_id,login_name AS target_name FROM ifd_user WHERE id=#{id}</when>
+<when test="type == 'ROLE'">SELECT NULL AS source_id,name AS target_name FROM ifd_role WHERE id=#{id}</when>
+<when test="type == 'SOURCE'">SELECT id AS source_id,name AS target_name FROM ifd_datasource WHERE id=#{id}</when>
+<when test="type == 'OBJECT'">SELECT source_id,object_name AS target_name FROM ifd_meta_object WHERE id=#{id}</when>
+<when test="type == 'CATEGORY'">SELECT source_id,name AS target_name FROM ifd_category WHERE id=#{id}</when>
+<when test="type == 'RULE'">SELECT source_id,name AS target_name FROM ifd_rule WHERE id=#{id}</when>
+<when test="type == 'SCHEDULE'">SELECT source_id,task_type AS target_name FROM ifd_schedule WHERE id=#{id}</when>
+<when test="type == 'ATTACHMENT'">SELECT source_id,original_name AS target_name FROM ifd_attachment WHERE id=#{id}</when>
+<when test="type == 'GRANT'">SELECT g.source_id,r.name AS target_name FROM ifd_grant g JOIN ifd_role r ON r.id=g.role_id WHERE g.id=#{id}</when>
+<when test="type == 'TASK'">SELECT source_id,task_type AS target_name FROM ifd_task_run WHERE id=#{id}</when>
+<when test="type == 'EXPORT'">SELECT s.source_id,e.format AS target_name FROM ifd_export_file e LEFT JOIN ifd_export_source s ON s.export_id=e.id WHERE e.id=#{id} AND (s.source_id IS NULL OR s.source_id=(SELECT MIN(x.source_id) FROM ifd_export_source x WHERE x.export_id=e.id))</when>
+<otherwise>SELECT NULL AS source_id,NULL AS target_name FROM ifd_user WHERE 1=0</otherwise>
+</choose>
+</select>
+</mapper>

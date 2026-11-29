@@ -1,0 +1,55 @@
+# UI consistency implementation
+
+[中文](../../zh-CN/development/ui-consistency.md) · [Design](../design/README.md) · [Previous optimization](ui-optimization.md)
+
+On 2026-11-15, iDict adopts the user-approved consistency plan. Visual values reference iJob frontend conventions; iDict's approved blue palette, field comment parsing and business decisions take precedence. P6 remains paused.
+
+## Shared rules
+
+| Area | Implementation contract |
+| --- | --- |
+| Color and typography | CSS and Naive UI share light/dark palettes, blue actions, green enabled/success states and slate body text. Disabled states use gray; warnings and errors retain semantic colors. Fonts are Inter, Segoe UI, Microsoft YaHei and sans-serif. |
+| Layout | Header 56, sidebar 208/collapsed 64, page spacing 24, panel padding 20, panel radius 14 and control radius 8; narrow screens reduce spacing. |
+| Type sizes | Page title 24, drawer title 18, section 16, body/table 13, secondary text 12 and input text 14. |
+| Lists | Cells use 10×12 padding; ordinary single-line rows are approximately 46 high. Tables share headers, action columns, pagination and empty states. Wide tables scroll within their own regions. |
+| Drawers | Labels above content and one-column edit forms; standard width 460, complex/field 600, grants/differences 880, capped to the viewport. Simple categories use the standard width. Headers, scrolling bodies and footer actions are consistent. |
+| Switches | Boolean labels and switches sit on the same line; source TLS and enabled options share a wrapping row. Users, roles, rules, sample configuration, schedules and annotations reuse the component. |
+| Help | Line-icon help popovers open on hover, keyboard focus or touch click; readers can move into the popover, and Escape dismisses help first. Source references collapse. Errors, conflicts, ambiguous parsing, permission guidance and outcome-related warnings remain visible. |
+
+## Page behavior
+
+The shared theme covers admin and reader entries, sources, users, roles, grants, field annotations, categories, rules, samples, queries, schedules and exports. Only the outer header contains global locale/theme controls; user default language and export file language remain business fields.
+
+Chinese field names and remarks continue to use existing source parsing rules. Field details open in an independent drawer. Inline editing displays the source-mode selector only on the active row. The field region adapts to available viewport height; drafts, conflicts and partial-save behavior remain intact. Closing checks for unsaved edits and restores the opener's focus.
+
+Category management and category rules share one tab level. The reader entry hides an outer group with no meaningful choice. The object browser collapses and starts collapsed on narrow screens. Export history paginates returned records with 10/20/50/100 page sizes; this is client pagination and does not change export services or file layouts.
+
+Following the user's source-form walkthrough on 2026-11-15, shared forms were refined: standard drawers shrink from 520 to 460 and complex/field drawers from 640 to 600; simple categories use 460. Rule-condition values occupy their own row within drawers to avoid cramped inputs. Sample configuration is capped at 600 so inputs do not stretch across large screens. Text labels remain above controls while switches use compact horizontal labels. Evidence for this follow-up is stored separately in runtime/form-refinement-20261115/ and is not counted as part of the previous verification.
+
+Both create and edit source drawers provide “Test connection” in the fixed footer. It tests current drafts; editing clears old results and saving is disabled while testing. Results remain in the footer regardless of form scrolling. The test reuses read-only catalog checks without saving settings, synchronizing metadata or allocating source IDs. Edit mode resolves the selected credential operation and checks revisions and source locking. See the [API contract](api.md).
+
+## Verification scope
+
+2026-11-15 dictionary layout review: remove the Workspace menu caption and its space; rename Search and maintain to Dictionary management, also highlighted when entering through a source's structure link. Remove the source-list eyebrow and reset button; clearing search restores the list. Fix the action column on the right and align button heights, typography and spacing. User and role enabled badges also use green.
+
+The dictionary uses a compact source/action bar, a collapsible and resizable object-type directory, and a list or detail area on the right. Business categories remain an independent filter. Type counts cover all authorized matching objects; expanded groups load separate pages of 30 items. Search covers object names, field names, effective labels and remarks. Absent kinds are omitted. Directory expansion, pagination and scroll survive detail navigation, workspace switches and refresh; changing filters resets the relevant pages. Object/source changes retain draft protection. Narrow screens stack the directory, and tables scroll within their own regions.
+
+The object header contains only the source/Schema/type location, object name and nonempty comment. Remove the additional type, field-count and origin summary row; field counts remain in the field tab. Tables and views open fields, sequences open properties, and functions/procedures open parameters. The persistent action bar exposes execution records, incremental synchronization, queries, exports, categories, rules and schedules with existing permissions. Evidence for this iteration belongs to runtime/catalog-layout-20261115/.
+
+The layout-final-003 gate passed: 88 Java tests passed and 8 were skipped, including counts beyond one page, category and parsed-field matching, explicit denies and revoked permissions. After the final menu accessibility adjustment, all frontend checks were rerun: 15 unit tests, types, lint, formatting and build passed, followed by repackaging. Final entry JavaScript is 182384 gzip bytes. Browser checks covered the fixed action column and aligned 32px buttons, green enabled labels, clearing search, type expansion, categories, source changes, directory width, retained browsing state, keeping/discarding drafts, both languages/themes and a 320px layout. The current-source list omits redundant source columns; field-table height reserves panel padding to avoid an extra vertical scrollbar. Preview 18656 is updated and its application hash matches the build. Table-by-table platform comparison found only user revision/timestamp changes from locale switching; sources, metadata, annotations, rules, grants and tasks were unchanged. No source synchronization, sampling or queries were executed. The separate Playwright suite was not rerun, and the real-database matrix remains unverified.
+
+This round explicitly reuses the registered iDict synthetic SQLite preview; the temporary frontend proxies only that preview. Runtime and verification records reside in workspace runtime/ui-consistency-20261115/, outside source control. Browser checks cover both entries, edit drawers, stacked labels, keyboard help, drafts across locale/theme changes, leave protection, desktop layouts and a 320-pixel viewport. Actual gate results are recorded there; earlier test runs are not represented as rerun here.
+
+This round does not modify source databases, run source synchronization or queries, change grants, alter parsing/export backends, or execute the P6 real-database matrix. No remote publication occurs.
+
+The final consistency-final gate passed documentation, structure, Java formatting, frontend typing/formatting/lint/build, 8 frontend unit tests and 84 Java tests; 8 Java tests were skipped. Initial JavaScript gzip is 181346 bytes. The packaged preview on 18656 was checked for stacked labels, a 640-pixel field drawer, paired editing, both locales/themes and no whole-page horizontal overflow at 320 pixels. Browser checks used interactive tools; Playwright navigation targets were updated but that suite was not rerun this round.
+
+The follow-up connection-final gate passed 8 frontend unit tests and 87 Java tests, with 8 skipped; initial JavaScript gzip is 181695 bytes. Added tests cover nonpersistent drafts, KEEP/REPLACE/CLEAR, permissions, CSRF, revision conflicts and busy-source rejection. Browser checks covered hover/keyboard help, standard/rule widths, inline switches, English dark, Chinese light and wrapping at 320 pixels. Unsaved drafts returned actual missing-MySQL-driver and unreachable-PostgreSQL errors; editing cleared the result. At that point the preview had no external MySQL driver, so successful real-source connections remained unverified; no synchronization, sampling or queries ran. Database comparison showed changes only to the user record affected by locale switching; sources, credentials, metadata, categories, rules, grants and tasks were unchanged. The original aaa name draft was restored. The standalone Playwright suite was not rerun and P6 remains paused.
+
+The subsequent user-approved fixes display required-field and existing format errors under source, user and role inputs, focusing the first editable error on save or connection testing. Required messages support both languages; password guidance does not hide errors, and automatically linked MySQL schemas do not request duplicate input. The shared draft guard merges concurrent decisions and cleans up dialogs on dismissal or unmount. Session expiry is handled once and stops outgoing business requests; guest responses from session refresh follow the same flow, and late old-session responses cannot replace a new login. Keeping edits preserves the page draft and provides a clear sign-in entry; leaving still requires confirmation and passwords are not persisted.
+
+The current preview loads environment-owned MySQL Connector/J 8.3.0 externally. Driver locations and launcher arguments remain in runtime; the product does not bundle the driver and no new source accounts or services are configured. This round is recorded under runtime/form-validation-20261115/. Successful real-source connections and the P6 matrix remain unverified.
+
+The subsequent delivery-final gate passed 15 frontend unit tests and 87 Java tests, with 8 Java tests skipped; initial JavaScript gzip is 182044 bytes. Added tests cover concurrent expiry failures, late responses, guest session refresh, shared leave decisions and dialog cleanup. Browser checks covered required messages for sources/users/roles, empty ports, focus after successive corrections, locale switching and conditional credential validation. Native JVM class inspection confirmed Connector/J was loaded; an unsaved source draft against an unreachable MySQL endpoint returned connection failure without saving a source. The redundant redirect after logout was also removed to avoid asking twice after an accepted leave decision. The standalone Playwright suite was not rerun and successful real MySQL connections remain unverified.
+
+[2026-11-16 directory, notes, samples, rules and export refinement](ui-refinement.md)

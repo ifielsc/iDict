@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.CatalogBatchMapper">
+  <sql id="objects">o.id IN <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach></sql>
+  <select id="objectNotes" resultType="com.ifielsc.idict.infra.entity.NoteRow">
+    SELECT n.id,n.source_id,n.resource_key,NULL AS column_key,n.comment_mode,n.comment_override,
+      <choose><when test="descriptions">n.description</when><otherwise>NULL</otherwise></choose> AS description,n.update_frequency,n.business_updated_at,n.row_revision,n.created_at,n.updated_at,
+      NULL AS field_label_override,NULL AS field_remark_override,0 AS field_pair_set,n.visible_to_users
+    FROM ifd_object_note n JOIN ifd_meta_object o ON o.source_id=n.source_id AND o.resource_key=n.resource_key
+    WHERE <include refid="objects"/>
+  </select>
+  <select id="assignments" resultType="com.ifielsc.idict.infra.entity.AssignmentRow">
+    SELECT n.id,n.source_id,n.resource_key,n.category_id,n.assignment_origin,n.row_revision,n.updated_at
+    FROM ifd_object_category n JOIN ifd_meta_object o ON o.source_id=n.source_id AND o.resource_key=n.resource_key
+    WHERE <include refid="objects"/>
+  </select>
+  <select id="searchFields" resultType="com.ifielsc.idict.infra.entity.SearchFieldRow">
+    SELECT c.object_id,c.name,c.source_comment,n.comment_mode,n.comment_override,
+      n.field_label_override,n.field_remark_override,n.field_pair_set
+    FROM ifd_meta_column c JOIN ifd_meta_object o ON o.id=c.object_id
+    LEFT JOIN ifd_column_note n ON n.source_id=o.source_id AND n.resource_key=o.resource_key AND n.column_key=c.column_key
+    WHERE <include refid="objects"/> ORDER BY c.object_id,c.ordinal,c.id
+  </select>
+</mapper>

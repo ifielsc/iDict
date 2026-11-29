@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ifielsc.idict.infra.mapper.SourceMapper">
+<sql id="columns">d.id,d.name,d.enabled,d.schema_name,c.db_type,c.host,c.port,c.database_name,c.username,c.credential_cipher,c.tls,d.row_revision,d.content_revision,d.created_at,d.updated_at,d.last_sync_at</sql>
+<sql id="from">FROM ifd_datasource d JOIN ifd_connection c ON c.source_id=d.id AND c.purpose='METADATA'</sql>
+<select id="find" resultType="com.ifielsc.idict.infra.entity.SourceRow">SELECT <include refid="columns"/> <include refid="from"/> WHERE d.id=#{id}</select>
+<select id="count" resultType="long">SELECT COUNT(*) FROM ifd_datasource <where><if test="term != null">LOWER(name) LIKE #{term} ESCAPE '!'</if></where></select>
+<select id="page" resultType="com.ifielsc.idict.infra.entity.SourceRow"><include refid="com.ifielsc.idict.infra.mapper.Paging.open"/>SELECT <include refid="columns"/> <include refid="from"/> <where><if test="term != null">LOWER(d.name) LIKE #{term} ESCAPE '!'</if></where> ORDER BY d.id <include refid="com.ifielsc.idict.infra.mapper.Paging.close"/></select>
+<insert id="insert">INSERT INTO ifd_datasource(id,name,enabled,schema_name,row_revision,content_revision,created_at,updated_at) VALUES(#{id},#{name},#{enabled},#{schemaName},1,1,#{createdAt},#{updatedAt})</insert>
+<insert id="insertConnection">INSERT INTO ifd_connection(id,source_id,purpose,db_type,host,port,database_name,username,credential_cipher,tls) VALUES(#{connectionId},#{row.id},'METADATA',#{row.dbType},#{row.host},#{row.port},#{row.databaseName},#{row.username},#{row.credentialCipher,jdbcType=VARCHAR},#{row.tls})</insert>
+<update id="update">UPDATE ifd_datasource SET name=#{name},enabled=#{enabled},schema_name=#{schemaName},row_revision=row_revision+1,content_revision=content_revision+1,updated_at=#{updatedAt} WHERE id=#{id} AND row_revision=#{rowRevision}</update>
+<update id="updateConnection">UPDATE ifd_connection SET host=#{host},port=#{port},username=#{username},credential_cipher=#{credentialCipher,jdbcType=VARCHAR},tls=#{tls} WHERE source_id=#{id} AND purpose='METADATA'</update>
+<update id="touch">UPDATE ifd_datasource SET content_revision=content_revision+1,last_sync_at=#{now} WHERE id=#{id}</update>
+<delete id="delete">DELETE FROM ifd_datasource WHERE id=#{id}</delete>
+</mapper>
+

@@ -1,0 +1,229 @@
+{
+  "baseline_date": "2026-11-05",
+  "review_date": "2026-11-06",
+  "milestone": "P0",
+  "scope": "design",
+  "runtime_acceptance_status": "NOT_RUN",
+  "locales": [
+    "zh-CN",
+    "en"
+  ],
+  "design_documents": [
+    "README.md",
+    "architecture.md",
+    "data-model.md",
+    "synchronization-and-tasks.md",
+    "permissions-and-query.md",
+    "time-and-i18n.md",
+    "acceptance.md"
+  ],
+  "decisions": [
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14"
+  ],
+  "requirements": {
+    "R01": [
+      "AC03",
+      "AC04"
+    ],
+    "R02": [
+      "AC06",
+      "AC13"
+    ],
+    "R03": [
+      "AC14"
+    ],
+    "R04": [
+      "AC18",
+      "AC19",
+      "AC20"
+    ],
+    "R05": [
+      "AC05",
+      "AC06",
+      "AC07",
+      "AC08",
+      "AC09",
+      "AC21"
+    ],
+    "R06": [
+      "AC15",
+      "AC16"
+    ],
+    "R07": [
+      "AC26",
+      "AC27"
+    ],
+    "R08": [
+      "AC28",
+      "AC29"
+    ],
+    "R09": [
+      "AC24",
+      "AC25",
+      "AC33"
+    ],
+    "R10": [
+      "AC17"
+    ],
+    "R11": [
+      "AC30"
+    ],
+    "R12": [
+      "AC02"
+    ],
+    "T01": [
+      "AC01"
+    ],
+    "T02": [
+      "AC01",
+      "AC30"
+    ],
+    "T03": [
+      "AC03",
+      "AC24",
+      "AC28"
+    ],
+    "T04": [
+      "AC01",
+      "AC31"
+    ],
+    "S01": [
+      "AC01",
+      "AC21"
+    ],
+    "S02": [
+      "AC33"
+    ],
+    "S03": [
+      "AC06",
+      "AC19",
+      "AC32"
+    ],
+    "S04": [
+      "AC09",
+      "AC10",
+      "AC11",
+      "AC12"
+    ],
+    "S05": [
+      "AC20",
+      "AC21"
+    ],
+    "S06": [
+      "AC22"
+    ],
+    "S07": [
+      "AC23",
+      "AC26"
+    ]
+  },
+  "acceptance_cases": [
+    "AC01",
+    "AC02",
+    "AC03",
+    "AC04",
+    "AC05",
+    "AC06",
+    "AC07",
+    "AC08",
+    "AC09",
+    "AC10",
+    "AC11",
+    "AC12",
+    "AC13",
+    "AC14",
+    "AC15",
+    "AC16",
+    "AC17",
+    "AC18",
+    "AC19",
+    "AC20",
+    "AC21",
+    "AC22",
+    "AC23",
+    "AC24",
+    "AC25",
+    "AC26",
+    "AC27",
+    "AC28",
+    "AC29",
+    "AC30",
+    "AC31",
+    "AC32",
+    "AC33"
+  ],
+  "modules": {
+    "idict-common": [],
+    "idict-contract": [
+      "idict-common"
+    ],
+    "idict-spi": [
+      "idict-common"
+    ],
+    "idict-infra": [
+      "idict-common",
+      "idict-contract",
+      "idict-spi"
+    ],
+    "idict-core": [
+      "idict-common",
+      "idict-contract",
+      "idict-spi",
+      "idict-infra"
+    ],
+    "idict-connector": [
+      "idict-common",
+      "idict-spi"
+    ],
+    "idict-framework": [
+      "idict-common",
+      "idict-spi",
+      "idict-infra"
+    ],
+    "idict-api": [
+      "idict-common",
+      "idict-contract",
+      "idict-core"
+    ],
+    "idict-starter": [
+      "idict-api",
+      "idict-core",
+      "idict-connector",
+      "idict-framework",
+      "idict-infra"
+    ]
+  },
+  "constraints": {
+    "deployment": "SINGLE_INSTANCE",
+    "source_access": "READ_ONLY",
+    "synchronization": "INCREMENTAL_ONLY",
+    "rebuild": "DELETE_SOURCE_AND_READD",
+    "history": "DIFFERENCE_LOGS_ONLY",
+    "platform_time": "SERVER_LOCAL",
+    "sample_stores": [
+      "PLATFORM_DATABASE",
+      "REDIS"
+    ],
+    "task_states": [
+      "RUNNING",
+      "SUCCESS",
+      "PARTIAL_SUCCESS",
+      "FAILED"
+    ],
+    "task_recovery": false,
+    "missed_run_replay": false
+  }
+}

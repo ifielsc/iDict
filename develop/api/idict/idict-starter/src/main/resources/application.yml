@@ -1,0 +1,76 @@
+# Copyright (c) 2026 ifielsc
+# SPDX-License-Identifier: MIT
+server:
+  address: ${IDICT_BIND_ADDRESS:127.0.0.1}
+  port: ${IDICT_PORT:8080}
+  servlet:
+    session:
+      timeout: 1d
+      cookie:
+        name: IDICT_SESSION
+        http-only: true
+        same-site: strict
+        secure: ${IDICT_COOKIE_SECURE:false}
+spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      file-size-threshold: 6MB
+  data:
+    redis:
+      connect-timeout: 2s
+      timeout: 2s
+  application:
+    name: idict
+  datasource:
+    url: ${IDICT_JDBC_URL}
+    username: ${IDICT_JDBC_USERNAME:}
+    password: ${IDICT_JDBC_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${IDICT_POOL_SIZE:1}
+  flyway:
+    locations: classpath:db/release/${IDICT_PLATFORM_DB:sqlite}
+    table: ifd_schema_history
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+    mapper:
+      allow-coercion-of-scalars: false
+  mvc:
+    log-request-details: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+    jdbc-type-for-null: 'NULL'
+  type-handlers-package: com.ifielsc.idict.infra.mybatis
+idict:
+  platform-db: ${IDICT_PLATFORM_DB:sqlite}
+  runtime-directory: ${IDICT_RUNTIME_DIRECTORY}
+  export:
+    word-engine: ${IDICT_WORD_ENGINE:}
+  bootstrap:
+    enabled: ${IDICT_BOOTSTRAP_ENABLED:false}
+    username: ${IDICT_BOOTSTRAP_USERNAME:}
+    password: ${IDICT_BOOTSTRAP_PASSWORD:}
+
+# Optional operational budgets (omitted keys use validated defaults).
+# idict.source.connect-timeout: 5s
+# idict.source.read-timeout: 30s
+# idict.metadata.collection-timeout: 3m
+# idict.export.retention: 24h
+# idict.export.word-timeout: 3m
+# idict.differences.retention: 30d

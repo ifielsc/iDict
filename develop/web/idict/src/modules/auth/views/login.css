@@ -1,0 +1,214 @@
+/* Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT */
+/* Soft gradient outline adapted from the MIT-licensed iJob auth card. */
+.login-page {
+  --login-muted: #63738b;
+  position: relative;
+  min-height: max(620px, 100dvh);
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  background: #e5f1fa url('../../../assets/brand/login-light.webp') center / cover no-repeat;
+}
+[data-theme='dark'] .login-page {
+  --login-muted: #b4c1d4;
+  background-color: #101932;
+  background-image: url('../../../assets/brand/login-dark.webp');
+}
+.login-header {
+  height: 100px;
+  margin: 0 6vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex: none;
+}
+.login-brand {
+  display: flex;
+  border-radius: 8px;
+}
+.login-header .preference-controls .n-button {
+  height: 33px;
+  border: 1px solid #ced8e8;
+  background: #ffffff70;
+  color: #53647c;
+  font-size: 12px;
+}
+.login-header .preference-controls .n-button:hover {
+  background: #ffffffbb;
+}
+[data-theme='dark'] .login-header .preference-controls .n-button {
+  background: #27354a55;
+  border-color: #526079;
+  color: #c5cedd;
+}
+[data-theme='dark'] .login-header .preference-controls .n-button:hover {
+  background: #33445b99;
+}
+.login-header .preference-controls .app-icon {
+  width: 15px;
+  height: 15px;
+}
+.login-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 30px 8.2vw 115px 24px;
+}
+.login-card {
+  position: relative;
+  width: 408px;
+  max-width: 34vw;
+  padding: 28px 32px;
+  border-radius: 16px;
+  border: 1px solid #d4d5fa;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    -8px -6px 28px #9b77ff25,
+    8px 10px 32px #6a98ff20,
+    0 18px 48px #23346812,
+    inset 0 0 0 1px #ffffffcc;
+}
+.login-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #d4bef5, #99c8ef 45%, #cdb6ef);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+[data-theme='dark'] .login-card {
+  background: rgba(25, 39, 60, 0.96);
+  border-color: #737eaf;
+  box-shadow:
+    -8px -5px 26px #4093ff1f,
+    8px 8px 30px #7d40ff20,
+    0 18px 48px #00000038,
+    inset 0 0 16px #6e87ff0a;
+}
+[data-theme='dark'] .login-card::before {
+  background: linear-gradient(135deg, #8bc2e8, #7a89c4 45%, #ad8ed5);
+}
+.login-card-heading {
+  text-align: center;
+}
+.login-card h1 {
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+.login-card-heading p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--login-muted);
+}
+.login-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+.login-form .n-form-item {
+  margin-bottom: 0;
+}
+.login-field-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--login-muted);
+}
+.login-card .n-input__prefix {
+  margin-right: 10px;
+}
+.login-footnote {
+  margin: 20px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--login-muted);
+}
+.login-card .error-notice {
+  margin: 16px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .login-content {
+    padding-right: 5.5vw;
+  }
+  .login-card {
+    max-width: 40vw;
+    padding-inline: 28px;
+  }
+}
+@media (max-height: 680px) and (min-width: 761px) {
+  .login-header {
+    height: 78px;
+  }
+  .login-content {
+    padding-top: 24px;
+    padding-bottom: 78px;
+  }
+  .login-card {
+    padding-block: 24px;
+  }
+}
+@media (max-width: 760px) {
+  .login-page {
+    min-height: max(700px, 100dvh);
+    background-position: 18% center;
+  }
+  .login-header {
+    height: 90px;
+    margin: 0 24px;
+    gap: 12px;
+  }
+  .login-brand {
+    --brand-width: 106px;
+  }
+  .login-header .preference-controls {
+    gap: 7px;
+  }
+  .login-header .preference-controls .n-button {
+    font-size: 11px;
+    padding-inline: 8px;
+    height: 31px;
+  }
+  .login-content {
+    justify-content: center;
+    padding: 24px 24px 100px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 28px;
+  }
+}
+@media (max-width: 360px) {
+  .login-header {
+    margin-inline: 16px;
+    gap: 8px;
+  }
+  .login-content {
+    padding-inline: 16px;
+  }
+  .login-header .preference-controls .n-button {
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+  .login-card {
+    padding-inline: 24px;
+  }
+}
