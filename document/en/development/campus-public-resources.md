@@ -2,7 +2,7 @@
 
 [简体中文](../../zh-CN/development/campus-public-resources.md) · [Design](../design/README.md) · [UI optimization](ui-optimization.md)
 
-On 2026-11-25 the user selected campus public resources as the shared example for admin help and the future website, and requested an independent demonstration source. This document defines reusable synthetic content. Runtime directories, connections, accounts, secrets and verification records are registered externally. Examples do not reference existing real sources or automatically change user rules.
+Campus public resources is the shared synthetic example for product help and the website. It contains no real business data and does not automatically create sources or change user rules.
 
 ## Categories and objects
 
@@ -40,7 +40,3 @@ Parsing guidance follows the selected method. Use an example for this method exp
 ## Follow-up adjustments
 
 2026-11-25: Category management totals include the category and all descendants, counting each object once. In this synthetic case, Campus facilities has 5 objects; Space resources and Buildings and rooms each have 3. Selecting them in the reader lists that scope. Category APIs retain direct counts and the UI aggregates them once. New sources default TLS to off; editing retains the stored value. The new-user form reduces space above its first heading. The comment-example label and preset button share a row, and non-validating fields no longer reserve empty feedback space. Language/theme switches retain drafts.
-
-## Verification scope
-
-Implementation evidence is recorded in the external runtime environment. Source contracts, frontend checks, synthetic UI and the deployed real demonstration are recorded separately; unexecuted checks do not count as passes. A new demo source and local preview update do not constitute website publication or the complete P6 database matrix.

@@ -145,7 +145,7 @@ Results contain columns (name/type), rows (cells with type/value/truncated), tru
 
 | Route | Contract |
 | --- | --- |
-| POST /api/exports | 201 + Location with ExportDTO. Per-object DOCUMENT_EXPORT/DDL_EXPORT; including samples also requires SAMPLE_READ. |
+| POST /api/exports | 201 + Location with ExportDTO. Per-object RESOURCE_READ plus DOCUMENT_EXPORT/DDL_EXPORT; document formats exclude samples. |
 | POST /api/exports/preview | Same request body as creation; validates scope and permissions, returns objectCount, packaged and sources (id/name/objectCount/tables/views); creates no job. |
 | GET /api/exports/objects | sourceId is required; kind/keywords/format/pageNo/pageSize; returns authorized visible tables/views in that source, filtered before pagination. |
 | GET /api/exports | Current user's latest 100 unexpired records. |
@@ -165,7 +165,7 @@ POST /api/datasources/{id}/sample-config/test: DATASOURCE_MANAGE; same request a
 
 [读取账号与可见性 / Reading accounts and visibility](read-accounts-and-visibility.md)
 
-## Profile and password commands (V11)
+## Profile and password commands
 
 | Method and path | Access and request |
 | --- | --- |
@@ -180,7 +180,7 @@ CurrentUser session responses add displayName. Profile-only saves preserve sessi
 
 POST/PUT `/api/admin/roles/{roleId}/grants/batch` requires system administrator membership and CSRF. Fields: actions (1–5 unique resource actions), effect, scopeType, sourceId, schemaKey, resourceKey. PUT additionally requires the complete original group as originals (id/revision pairs); POST rejects nonempty originals. Returns created/removed/skipped. DELETE at the same path accepts all group id/revision pairs. Targets are immutable, changed membership/revisions return CONFLICT, and validation/write failures roll back the whole request. Single-grant APIs remain but create/update accept only the five resource actions.
 
-## Operation audit (V12)
+## Operation audit
 
 System-administrator read-only endpoints: `GET /api/admin/audits` and `GET /api/admin/audits/{id}`. List parameters are pageNo/pageSize, operator, action, result, sourceId, target and from/until. Dates use server-local `yyyy-MM-dd HH:mm:ss`, including the end second. Sort by occurred_at/id descending, with at most 100 rows per page. Missing historical context is null and displayed as unavailable. There are no update, delete or export endpoints. Fields, events and rate bounds are described in the [optimization record](optimization.md). Missing Word engines return WORD_ENGINE_UNAVAILABLE; temporary file-read failures return EXPORT_FAILED without destroying a valid artifact.
 

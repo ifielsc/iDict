@@ -19,3 +19,4 @@
 *.properties text eol=lf
 # Preserve upstream notice bytes and their original whitespace.
 licenses/*.txt -text -whitespace
+Dockerfile text eol=lf

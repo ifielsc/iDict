@@ -1,29 +1,43 @@
 # iDict
 
-[简体中文](README.md) · [P0 design](document/en/design/README.md) · [Maintenance conventions](document/standards/README.md)
+[简体中文](README.md) · [Website](https://idict.ifielsc.com) · [Download 1.0.0](https://github.com/ifielsc/iDict/releases/tag/v1.0.0)
 
-iDict is a single-instance data dictionary management system built with Java 21, a Spring Boot Maven reactor, Vue 3 and Naive UI. The product supports Simplified Chinese and English.
+iDict is a lightweight, single-instance data dictionary with Chinese/English and light/dark themes. Read-only connections to MySQL, PostgreSQL, Oracle and SQL Server collect current tables, views, columns and definitions incrementally. Categories, parsed comments and maintained documentation provide context for authorized search, samples, controlled queries and exports.
 
-It incrementally collects database structures through read-only access to MySQL, Oracle, SQL Server and PostgreSQL. It manages the current dictionary, annotations, up to four category levels, samples and resource permissions, with search, controlled queries and Excel, Word, PDF and SQL exports. The platform database can be SQLite or one of the four server databases.
+## Download and install
 
-The first formal version is **1.0.0**, with platform installation baseline **V1**. Windows, Linux and Docker entry points, 20 platform/source core combinations, 16 supported DDL pairs and dual-entry checks are recorded in [1.0.0 consolidated acceptance](document/en/development/p6.md). Oracle support starts at 11g, with 11.2.0.4 as the actual tested anchor. Other exact versions and limits are listed in that record.
+| Environment | Package | Requirements |
+| --- | --- | --- |
+| Windows | [Native ZIP](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-native.zip) | Java 21; includes WinSW service controls |
+| Linux | [Native TAR.GZ](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-native.tar.gz) | Java 21, Bash, coreutils and util-linux; systemd supported |
+| Docker | [Docker ZIP](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-docker.zip) / [TAR.GZ](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-docker.tar.gz) | Linux/amd64 Docker Engine and Compose; offline image included |
 
-## Getting started
+Windows and Linux share the same Native contents in two archive formats. Verify [SHA256SUMS.txt](https://github.com/ifielsc/iDict/releases/download/v1.0.0/SHA256SUMS.txt) before extraction, then follow [installation and operation](document/en/deployment/README.md). Native Word export requires separately configured LibreOffice; Docker includes its runtime. Obtain MySQL/Oracle drivers separately and place them in the independent data home's `drivers/` directory.
 
-Start with the [user guide](document/en/guide/README.md) and [Windows / Linux / Docker deployment guide](document/en/deployment/README.md). One JAR includes the frontend, with SQLite by default. Random initial credentials are stored in the data directory. For development, see the [development entry](document/en/development/README.md) and [API contracts](document/en/development/api.md).
+One JAR includes the frontend, with SQLite by default. Run `configure` to create independent configuration and a random administrator password, then `start`. Management uses `/admin` and reading uses `/portal`. Follow the installation manual for complete steps, system services and backups.
 
-## Design and development
+## Usage and boundaries
 
-Start with [P0 scope and decisions](document/en/design/README.md) for architecture, data, synchronization, permissions, time and internationalization. The [acceptance checklist](document/en/design/acceptance.md) maps requirements to later implementation tests.
+- [User guide](document/en/guide/README.md): connections, categories, notes, authorization, samples, queries and exports.
+- [1.0.0 release notes](document/en/releases.md): packages, license materials and version boundaries.
+- [Compatibility and verification](document/en/development/p6.md): five platforms, four sources and exact tested versions.
 
-Check documentation structure with:
+Platform storage supports SQLite, MySQL, PostgreSQL, Oracle and SQL Server. Sources exclude SQLite. MySQL 8+, PostgreSQL 12+, Oracle 11g+ and SQL Server 2016+ are support baselines; consult the verification record for actual tested versions.
+
+Only current metadata and samples are retained; differences are logged. First imports use the same incremental operation. A complete rebuild deletes the entire source and associated records before adding it again. PDF, Word and Excel exclude samples. DDL is one UTF-8 SQL file for selected objects in one source; review unsupported or lossy conversions. Time follows the server's local clock.
+
+## Development
+
+Java 21, Spring Boot, nine Maven modules, Vue 3, TypeScript and Naive UI. Source roots are `develop/api/idict` and `develop/web/idict`.
+
+[Developer guide](document/en/development/README.md) · [Design contracts](document/en/design/README.md) · [API contracts](document/en/development/api.md) · [Engineering standards](document/standards/README.md)
 
 ```sh
 python tools/docs/check.py
 ```
 
-The source locations are `develop/api/idict` and `develop/web/idict`. Keep environment configuration, databases, attachments, external sample storage and logs outside the source tree; see the [environment conventions](document/operations/workspace-and-environments.md).
+Runtime configuration, connection keys, databases, attachments and verification outputs stay outside the source tree. Private website engineering is excluded from this repository and the source archive.
 
 ## License
 
-Original content uses the [MIT License](LICENSE), Copyright (c) 2026 ifielsc. Dependencies retain their own licenses and copyrights; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [resolved inventory](document/reference/dependencies-1.0.0.json). The source repository remains private; public release is separate. The independent website is not included in this repository.
+Original content uses the [MIT License](LICENSE), Copyright (c) 2026 ifielsc. Dependencies retain their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [dependency inventory](document/reference/dependencies-1.0.0.json). Release assets include applicable third-party source and build materials.

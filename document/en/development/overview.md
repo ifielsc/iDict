@@ -30,7 +30,3 @@ GET /api/admin/overview requires enabled system administrator membership at both
 - attentionTasks: latest failed, partially successful or running task for each source/type, with the same task fields. The UI groups by status and deduplicates sources; different task types may yield both failure and running notices for one source.
 
 Redis presence checks run outside the platform transaction; unavailable entries do not contribute coverage. Management permission is rechecked before returning. Statistics use platform summaries, never source row counts. Loading uses skeletons/dashes; empty state shows actual zeroes and connection guidance. Errors retain a retry action and are not misrepresented as zero. Refresh does not trigger collection.
-
-## Verification
-
-Isolated tests cover empty state, object/field definitions, invalid/empty/missing samples, recent-task bounds, resolved failures, authorization and read-only behavior. Evidence is stored in this task's runtime. Browser acceptance includes desktop viewport fit, both languages/themes, source-selection preservation and existing destination navigation. Only executed environments may be reported as passing; this does not establish real execution on every platform database.

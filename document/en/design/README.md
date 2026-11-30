@@ -32,7 +32,7 @@ This baseline turns the agreed lightweight iDict scope into implementation contr
 | D11 | The portal defaults to search and viewing; additional grants enable exports and queries. |
 | D12 | Samples and controlled queries use the structure source type, host, port, database, schema, TLS and original table/view names. INHERIT uses the structure account; SEPARATE stores only a separate username and encrypted password. Independent endpoints and object mappings are removed. Accounts may be identical. RECONFIGURE only means that an account must be selected again; no old connection is retained. Read failures never fall back to another account, object or platform connection. |
 | D13 | Keep nine Maven modules; exports and simple scheduling belong to core. |
-| D14 | Original code uses MIT; dependencies are reviewed independently. The user authorized private 1.0.0 source delivery; public publication requires separate authorization. |
+| D14 | Original code uses MIT; third-party components retain their original licenses. The 1.0.0 source, installers, release notes and website share one release baseline. |
 
 The same logical object or column name denotes the same grant and annotation target. Recreation under the same identity retains associations. Renames produce new identities without similarity matching. These association rules do not require historical metadata.
 

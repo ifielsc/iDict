@@ -104,6 +104,16 @@ def main():
                 require("](README.md)" in body, f"Missing design-home link: {locale}/{name}")
 
     development_pairs = 0
+    zh_public = ROOT / 'document/zh-CN'
+    en_public = ROOT / 'document/en'
+    zh_public_names = {p.relative_to(zh_public).as_posix() for p in zh_public.rglob('*.md')}
+    en_public_names = {p.relative_to(en_public).as_posix() for p in en_public.rglob('*.md')}
+    require(zh_public_names == en_public_names, 'All public documents must have matching language paths')
+    for relative in zh_public_names:
+        for locale, other in (('zh-CN', 'en'), ('en', 'zh-CN')):
+            path = ROOT / 'document' / locale / relative
+            expected = os.path.relpath(ROOT / 'document' / other / relative, path.parent).replace(os.sep, '/')
+            require(expected in read(path), f'Missing paired public-document link: {locale}/{relative}')
     zh_development = ROOT / "document/zh-CN/development"
     en_development = ROOT / "document/en/development"
     zh_names = {p.name for p in zh_development.glob("*.md")}

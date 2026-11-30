@@ -145,7 +145,7 @@ U1–U6 对字段 note 增加双列形式：OVERRIDE 可用 fieldLabel 和 field
 
 | 路径 | 契约 |
 | --- | --- |
-| POST /api/exports | 201 + Location；返回 ExportDTO。逐对象 DOCUMENT_EXPORT/DDL_EXPORT，包含样例时另需 SAMPLE_READ。 |
+| POST /api/exports | 201 + Location；返回 ExportDTO。逐对象 RESOURCE_READ 与 DOCUMENT_EXPORT/DDL_EXPORT；三种文档格式不含样例。 |
 | POST /api/exports/preview | 与创建同一请求体；校验范围与权限，返回 objectCount、packaged、sources（id/name/objectCount/tables/views）；不创建任务。 |
 | GET /api/exports/objects | sourceId 必填；kind/keywords/format/pageNo/pageSize；仅返回该源授权可见表和视图，先过滤后分页。 |
 | GET /api/exports | 当前用户最近 100 条未过期记录。 |
@@ -165,7 +165,7 @@ POST /api/datasources/{id}/sample-config/test: DATASOURCE_MANAGE; same request a
 
 [读取账号与可见性 / Reading accounts and visibility](read-accounts-and-visibility.md)
 
-## 用户资料和密码命令（V11）
+## 用户资料和密码命令
 
 | 方法与路径 | 权限及请求 |
 | --- | --- |
@@ -180,7 +180,7 @@ CurrentUser会话响应增加displayName。普通资料保存不使会话失效�
 
 POST/PUT `/api/admin/roles/{roleId}/grants/batch`：系统管理员+CSRF。请求actions（1–5个唯一资源动作）、effect、scopeType、sourceId、schemaKey、resourceKey；PUT额外提供完整原始组originals（id/revision数组），POST不接受非空originals。响应created/removed/skipped。DELETE相同路径，请求体为完整组id/revision数组。组目标不可改，组成员或版本不符返回CONFLICT；任一校验或写入失败整体回滚。原单条接口保留，但仅五项资源动作可新增或编辑。
 
-## 操作审计（V12）
+## 操作审计
 
 系统管理员只读接口：`GET /api/admin/audits` 与 `GET /api/admin/audits/{id}`。列表接受 pageNo/pageSize、operator、action、result、sourceId、target、from/until；时间使用服务器本地 `yyyy-MM-dd HH:mm:ss`，结束秒包含在内，按 occurred_at/id 倒序，最多 100 条/页。旧事件缺失的上下文返回 null；页面显示未保存。没有修改、删除或导出接口。字段、事件和限速规则见[优化记录](optimization.md)。Word 引擎缺失返回 WORD_ENGINE_UNAVAILABLE，暂时文件读取失败返回 EXPORT_FAILED，不因暂时 IO 错误销毁有效文件。
 
