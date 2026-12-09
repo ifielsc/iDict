@@ -20,7 +20,8 @@ Windows 与 Linux 原生包内容相同，仅归档格式不同。先下载并�
 
 - [使用指南](document/zh-CN/guide/README.md)：连接、分类、人工说明、授权、样例、查询与导出。
 - [1.1.0 发布说明](document/zh-CN/releases.md)：安装包、许可材料与版本边界。
-- [兼容性与验证范围](document/zh-CN/development/p6.md)：五平台、四来源及具体实测版本。
+- [兼容性与验证范围](document/zh-CN/development/release-1.1.0.md)：本版五平台升级、四来源及具体实测版本；[1.0.0 历史记录](document/zh-CN/development/p6.md)单独保留。
+- [DDL 类型转换参考](document/zh-CN/guide/ddl-types.md)：四库映射、Oracle 字符策略、容量及损失说明。
 
 平台存储支持 SQLite、MySQL、PostgreSQL、Oracle、SQL Server。来源不包含 SQLite；MySQL 8+、PostgreSQL 12+、Oracle 11g+、SQL Server 2016+ 是支持基线，具体实测版本见验证范围。
 

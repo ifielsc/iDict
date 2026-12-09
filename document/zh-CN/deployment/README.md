@@ -24,7 +24,7 @@ $env:IDICT_HOME = 'C:/data/idict'
 
 `configure` 只创建缺失配置，不覆盖已有配置、密钥和初始密码。初始管理员为 `admin`；随机密码保存在数据目录的 `secrets/bootstrap.properties`，不会打印在启动日志中。打开 `http://127.0.0.1:8080/admin`，首次登录后修改密码，在该文件设置 `idict.bootstrap.enabled=false` 并清空初始密码。重启不会重置已有账号。阅读入口为 `/portal`。
 
-`start` 启动独立后台进程；提示“已就绪”并返回命令行后可以关闭窗口。`logs` 只跟随日志，Ctrl+C 或关闭日志窗口不会停止应用。普通 `start` 不注册开机启动；停止使用 `./idict.cmd stop`，重启使用 `./idict.cmd restart`。重新打开命令行时设置相同的 `JAVA_HOME` 和 `IDICT_HOME`。
+`start` 启动独立后台进程；本机提示“已就绪”并返回命令行后可以关闭窗口。`logs` 只跟随日志，Ctrl+C 或关闭日志窗口不会停止应用。普通 `start` 不注册开机启动；停止使用 `./idict.cmd stop`，重启使用 `./idict.cmd restart`。重新打开命令行时设置相同的 `JAVA_HOME` 和 `IDICT_HOME`。通过 WinRM/PowerShell 远程会话运维时使用下述服务命令；普通子进程可能随远程会话结束被回收，不能用作远程守护方式。
 
 长期运行使用 Windows 服务。在同一个数据目录上切换前，先执行 `./idict.cmd stop`，再用 `status` 确认已停止（停止状态退出码为 3）。确认进程退出后，将数据目录的 `native-process.json` 移入自己的备份目录。在管理员 PowerShell 中设置相同环境变量，执行：
 

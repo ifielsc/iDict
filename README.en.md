@@ -20,7 +20,8 @@ One JAR includes the frontend, with SQLite by default. Run `configure` to create
 
 - [User guide](document/en/guide/README.md): connections, categories, notes, authorization, samples, queries and exports.
 - [1.1.0 release notes](document/en/releases.md): packages, license materials and version boundaries.
-- [Compatibility and verification](document/en/development/p6.md): five platforms, four sources and exact tested versions.
+- [Compatibility and verification](document/en/development/release-1.1.0.md): this release's five-platform upgrades, four sources and exact tested versions; [historical 1.0.0 evidence](document/en/development/p6.md) is retained separately.
+- [DDL type conversion reference](document/en/guide/ddl-types.md): four-engine mappings, Oracle character policies, capacities and loss explanations.
 
 Platform storage supports SQLite, MySQL, PostgreSQL, Oracle and SQL Server. Sources exclude SQLite. MySQL 8+, PostgreSQL 12+, Oracle 11g+ and SQL Server 2016+ are support baselines; consult the verification record for actual tested versions.
 

@@ -18,7 +18,7 @@ This release improves object browsing, maintained business information and DDL c
 
 ### Upgrade and compatibility
 
-Before upgrading a formal 1.0.0 installation, stop the single instance and back up the platform database, configuration, keys, attachments and sample storage. A fresh installation runs existing V1 then new V2; V1 is unchanged. Existing business timestamps become second-resolution date strings and nulls remain null, without recollecting sources. See [installation and upgrades](deployment/README.md).
+Before upgrading a formal 1.0.0 installation, stop the single instance and back up the platform database, configuration, keys, attachments and sample storage. A fresh installation runs V1 then V2; an existing 1.0.0 installation adds only V2, without rerunning or changing V1. Existing business timestamps become second-resolution date strings and nulls remain null, without recollecting sources. See [installation and upgrades](deployment/README.md).
 
 The JSON name and String/null shape of `businessUpdatedAt` stay unchanged, but its value is no longer guaranteed to parse as a date. External clients must treat it as descriptive text. Upgrade frontend and backend together. Product feature versioning does not promise that every old client needs no adaptation after behavior changes. Once free text is entered, reverting only the JAR is unsafe; restore the complete pre-upgrade backup instead.
 
