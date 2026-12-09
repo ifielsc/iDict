@@ -2,17 +2,17 @@
 
 [English](../../en/deployment/README.md) · [设计首页](../design/README.md)
 
-iDict 1.0.0 是单实例应用，前端包含在同一个 JAR 中，默认使用 SQLite。Windows/Linux 原生安装需要 Java 21；Linux 还需要 Bash、coreutils 和 util-linux。原生 Word 导出需配置 LibreOffice。Docker 面向 Linux/amd64，离线镜像已包含 Java、LibreOffice 和中文字体。
+iDict 1.1.0 是单实例应用，前端包含在同一个 JAR 中，默认使用 SQLite。Windows/Linux 原生安装需要 Java 21；Linux 还需要 Bash、coreutils 和 util-linux。原生 Word 导出需配置 LibreOffice。Docker 面向 Linux/amd64，离线镜像已包含 Java、LibreOffice 和中文字体。
 
-在 [1.0.0 Release](https://github.com/ifielsc/iDict/releases/tag/v1.0.0) 下载同一批文件。Windows 选择 `idict-1.0.0-native.zip`，Linux 选择 `idict-1.0.0-native.tar.gz`，两者内容相同。Docker ZIP/TAR.GZ 包含配套文件及 `images/idict-1.0.0-linux-amd64.tar`。项目源码和第三方源码为独立附件。
+在 [1.1.0 Release](https://github.com/ifielsc/iDict/releases/tag/v1.1.0) 下载同一批文件。Windows 选择 `idict-1.1.0-native.zip`，Linux 选择 `idict-1.1.0-native.tar.gz`，两者内容相同。Docker ZIP/TAR.GZ 包含配套文件及 `images/idict-1.1.0-linux-amd64.tar`。项目源码和第三方源码为独立附件。
 
 解压前用 `Get-FileHash -Algorithm SHA256 <文件>` 或 `sha256sum --check --ignore-missing SHA256SUMS.txt` 对照 Release 的 `SHA256SUMS.txt`。外部校验文件针对归档；包内 `MANIFEST.json` 针对解压后的文件。校验值确认字节一致性，不是数字签名。
 
-支持基线为 MySQL 8+、PostgreSQL 12+、Oracle 11g+、SQL Server 2016+；SQLite 仅作平台存储。具体实测版本及边界见[兼容性与验证](../development/p6.md)。首次正式数据库安装版本为 V1，禁止多个实例共用平台库或数据目录。
+支持基线为 MySQL 8+、PostgreSQL 12+、Oracle 11g+、SQL Server 2016+；SQLite 仅作平台存储。具体实测版本及边界见[兼容性与验证](../development/p6.md)。已发布 V1 为冻结安装基线，新安装顺序运行 V1 和 V2，禁止多个实例共用平台库或数据目录。
 
 ## Windows
 
-将 ZIP 解压到稳定路径，例如 `C:/apps/idict-1.0.0-native`。在该目录打开 PowerShell，指定 Java 和安装目录之外的数据目录：
+将 ZIP 解压到稳定路径，例如 `C:/apps/idict-1.1.0-native`。在该目录打开 PowerShell，指定 Java 和安装目录之外的数据目录：
 
 ```powershell
 $env:JAVA_HOME = 'C:/Java/jdk-21'
@@ -38,7 +38,7 @@ $env:IDICT_HOME = 'C:/data/idict'
 
 ## Linux
 
-以独立非 root 账号管理数据目录。解压 Native TAR.GZ，进入 `idict-1.0.0-native`：
+以独立非 root 账号管理数据目录。解压 Native TAR.GZ，进入 `idict-1.1.0-native`：
 
 ```sh
 export JAVA_HOME=/opt/java21
@@ -85,10 +85,10 @@ Redis 为可选依赖；未启用时不影响默认健康检查。选择 Redis �
 
 ## Docker
 
-解压 Docker 包，进入 `idict-1.0.0-docker`。在该目录创建 `.env`，将 `IDICT_TIMEZONE=Asia/Shanghai` 调整为服务器实际本地时区。配置与首次启动：
+解压 Docker 包，进入 `idict-1.1.0-docker`。在该目录创建 `.env`，将 `IDICT_TIMEZONE=Asia/Shanghai` 调整为服务器实际本地时区。配置与首次启动：
 
 ```sh
-sudo docker load -i images/idict-1.0.0-linux-amd64.tar
+sudo docker load -i images/idict-1.1.0-linux-amd64.tar
 sudo bash configure.sh
 sudo docker compose up -d
 sudo docker compose ps
@@ -108,4 +108,15 @@ Docker 必须同时备份停止后的数据卷，以及配套目录 `config/`、
 
 恢复至独立目录/数据库，核对文件校验和权限，启动一个实例验证登录、授权、源配置、分类与规则、人工说明、样例和导出。验证成功后切换，原实例与副本不得同时连接同一平台库。恢复前保留可回退的备份。
 
-正式安装基线 V1 冻结，后续数据库升级从 V2 追加。1.0.0 安装包面向正式空库初始化或已有正式 1.0.0 实例；开发期数据库不属于受支持的自动升级入口。不得重写已执行迁移、清空迁移历史或运行全量重建来伪装升级。数据字典的完整重建通过删除整个数据源后重新添加完成。
+正式安装基线 V1 冻结，后续数据库升级从 V2 追加。1.1.0 安装包面向正式空库初始化、已有正式 1.0.0 的 V1 升级或已有 1.1.0 实例；开发期数据库不属于受支持的自动升级入口。不得重写已执行迁移、清空迁移历史或运行全量重建来伪装升级。数据字典的完整重建通过删除整个数据源后重新添加完成。
+
+## 从正式 1.0.0 升级到 1.1.0
+
+1. 确认当前程序来自正式 v1.0.0，平台迁移为已发布 V1。先在独立副本演练以下步骤；不要使用旧开发库、清空迁移历史或重建数据源代替升级。
+2. 停止唯一应用实例，确认进程退出。记录服务路径、数据目录/卷名和原安装包哈希，备份完整运行资源、平台库及可选 Redis 样例。保留旧程序；备份内容包含配置、连接密钥、附件、规则、人工资料及外置驱动。
+3. 将已校验的 1.1.0 解压到新安装目录，沿用原数据目录。普通原生进程使用新目录的 start；如旧停止记录仍存在，先核验已退出再归档记录。Windows/WinSW 和 Linux/systemd 服务应先从旧包执行 service-stop、service-remove（数据保留），再在新包、相同 IDICT_HOME 下执行 service-install、service-start，重新核验低权限服务账号的目录访问和 Java/Word 路径。不要只移动新 JAR 而让服务继续指向旧目录。
+4. Docker 先停止旧容器并备份，导入 1.1.0 镜像；保持原 Compose 项目名、已有数据卷和 config/secrets/drivers 挂载。可在原已备份的部署目录更新本版配套文件，保留原运行配置；将 IDICT_IMAGE 明确设为 idict:1.1.0 后重建容器。核对实际卷名再启动，禁止 down -v，不用 configure 生成新密钥替换原密钥。
+5. 首次启动由应用运行 V2，将原业务日期转为原格式文字，空值保留；不需要源库同步。检查健康状态、系统版本 1.1.0、迁移 V2 成功、原业务时间/资料/权限/分类/规则/样例、登录及四格式导出；再次启动应不重复迁移。
+6. 确认无误后保留升级前备份和已验证的旧安装包。若失败或需回退，停止新实例并完整恢复升级前平台库、运行资源和旧程序，核验服务/容器指向旧版本后再启动。MySQL/Oracle 等 DDL 不能依赖统一事务回滚；失败后不要手工标记 V2 成功或只更换旧程序。
+
+升级不自动更改源库，也不清理旧导出文件。新的描述文本可包含非日期内容，外部客户端必须适配；完整变更见[发布记录](../releases.md)。数据库升级 V2 与产品 1.1.0 独立编号。

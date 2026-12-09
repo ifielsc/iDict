@@ -78,7 +78,15 @@ public class ExportRenderer {
     public List<DdlExporter.Output> prepareDdl(
             List<DdlExporter.Input> inputs, ExportRequest request) {
         return ddl.export(
-                inputs,
+                inputs.stream()
+                        .map(
+                                i ->
+                                        new DdlExporter.Input(
+                                                i.key(),
+                                                i.sourceType(),
+                                                i.object(),
+                                                request.oracleCharacterMode()))
+                        .toList(),
                 request.targetType() == null ? null : DatabaseType.valueOf(request.targetType()),
                 request.targetSchema(),
                 request.ddlMode().equals("NATIVE"));
@@ -106,7 +114,7 @@ public class ExportRenderer {
                     List.of(
                             c.name(),
                             text(note == null ? c.comment() : note.fieldLabel()),
-                            c.rawType(),
+                            c.displayType(),
                             c.nullable() == null ? "" : l.get(c.nullable() ? "yes" : "no"),
                             text(note == null ? "" : note.fieldRemark())));
         }

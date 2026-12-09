@@ -118,7 +118,8 @@ final class DdlNames {
                                     constraints,
                                     indexes,
                                     object.parameters(),
-                                    object.dependencies())));
+                                    object.dependencies()),
+                            input.oracleCharacterMode()));
         }
         return List.copyOf(result);
     }

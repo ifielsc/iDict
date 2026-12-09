@@ -4,7 +4,7 @@
 
 ## Java 和 API
 
-- Java 21；根包 `com.ifielsc.idict`；Maven groupId `com.ifielsc`；产品版本 `1.0.0`。工具和依赖版本在 P1 固定，参考工程中的版本不等于 iDict 已验证版本。
+- Java 21；根包 `com.ifielsc.idict`；Maven groupId `com.ifielsc`；产品版本 `1.1.0`。工具和依赖版本在 P1 固定，参考工程中的版本不等于 iDict 已验证版本。
 - 使用构造器注入和 final 依赖；Controller 返回 contract DTO，不返回 Entity；Mapper 仅处理平台持久化；具体采集方言放在 connector。
 - 管理 CRUD 使用 `queryPage/getDetail/create/update/delete/deleteBatch`；创建返回 `201 + Location`，删除及更新遵循统一响应契约。同步等命令单独命名。
 - `common/contract/spi` 不依赖 MyBatis、Sa-Token 或具体驱动。避免泛型 BaseController/BaseService；不使用通配符 import。

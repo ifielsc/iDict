@@ -27,7 +27,7 @@ class NativeOracleBaselineTest {
                         .table("ifd_schema_history")
                         .load();
         ReleaseMigrations.migrate(flyway);
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
         try (var connection = OracleFixture.connect("baseline");
                 var sql = connection.createStatement()) {
             sql.executeUpdate(

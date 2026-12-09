@@ -205,6 +205,7 @@ watch(
       <div v-if="column" class="field-reference">
         <strong class="physical-name">{{ column }}</strong
         ><span class="physical-name">{{
+          detail.structure.columns.find((c) => c.name === column)?.displayType ||
           detail.structure.columns.find((c) => c.name === column)?.rawType
         }}</span>
       </div>
@@ -410,7 +411,8 @@ watch(
             ><NFormItem :label="t('knowledge.businessTime')"
               ><NInput
                 v-model:value="draft.businessUpdatedAt"
-                placeholder="yyyy-MM-dd HH:mm:ss"
+                :maxlength="128"
+                :placeholder="t('knowledge.businessTimeHint')"
                 :input-props="{ 'aria-label': t('knowledge.businessTime') }" /></NFormItem
           ></NSpace>
           <template

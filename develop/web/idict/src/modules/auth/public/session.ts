@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { clearRecentObjects } from '../../../shared/browser/recent-objects'
 import { api, configureHttp, expireSession, invalidateSession } from '../../../shared/api/http'
 import type { CurrentUser, SessionResponse } from './contracts'
 export const useAuth = defineStore('auth', () => {
@@ -11,6 +12,7 @@ export const useAuth = defineStore('auth', () => {
   let transitioning = false
   function accept(session: SessionResponse) {
     const lostSession = !!user.value && !session.user
+    if (user.value?.id && user.value.id !== session.user?.id) clearRecentObjects(user.value.id)
     user.value = session.user
     configureHttp({
       csrf: session.csrfToken,
@@ -49,6 +51,7 @@ export const useAuth = defineStore('auth', () => {
     }
   }
   function clear() {
+    clearRecentObjects(user.value?.id)
     revision++
     transitioning = false
     invalidateSession()

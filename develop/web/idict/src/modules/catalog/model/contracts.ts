@@ -25,6 +25,7 @@ export interface Column {
   name: string
   ordinal: number
   rawType: string
+  displayType?: string
   normalizedType: string
   length: number | null
   precision: number | null

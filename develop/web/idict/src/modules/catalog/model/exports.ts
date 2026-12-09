@@ -6,13 +6,53 @@ export interface DdlReport {
   exportedCount: number
   skippedCount: number
   warningCount: number
+  groups?: DdlGroup[]
   issues: {
     object: string | null
     member: string | null
     code: string
     severity: string
     message: string
+    sourceType?: string | null
+    targetType?: string | null
   }[]
+}
+export interface DdlGroup {
+  code: string
+  severity: string
+  message: string
+  sourceFamily: string
+  targetFamily: string
+  issues: DdlReport['issues']
+}
+export function ddlGroups(report: DdlReport): DdlGroup[] {
+  if (report.groups?.length) return report.groups
+  const groups = new Map<string, DdlGroup>()
+  const family = (type?: string | null) =>
+    (type || '')
+      .toUpperCase()
+      .replace(/\([^)]*\)/g, '')
+      .replace('CHARACTER VARYING', 'VARCHAR')
+      .trim()
+  for (const issue of report.issues) {
+    const sourceFamily = family(issue.sourceType),
+      targetFamily = family(issue.targetType)
+    const key = JSON.stringify([issue.severity, issue.code, sourceFamily, targetFamily])
+    let group = groups.get(key)
+    if (!group) {
+      group = {
+        code: issue.code,
+        severity: issue.severity,
+        message: issue.message,
+        sourceFamily,
+        targetFamily,
+        issues: [],
+      }
+      groups.set(key, group)
+    }
+    group.issues.push(issue)
+  }
+  return [...groups.values()]
 }
 export interface ExportJob {
   id: string

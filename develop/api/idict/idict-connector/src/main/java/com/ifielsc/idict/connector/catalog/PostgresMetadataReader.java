@@ -100,11 +100,13 @@ public final class PostgresMetadataReader implements MetadataReader {
             for (var c :
                     sql.query(
                             "SELECT a.attname AS name,a.attnum AS"
-                                + " ordinal,format_type(a.atttypid,a.atttypmod) AS raw_type,CASE"
-                                + " WHEN t.typname IN ('varchar','bpchar') AND a.atttypmod>=4 THEN"
-                                + " a.atttypmod-4 END AS length,CASE WHEN t.typname='numeric' AND"
-                                + " a.atttypmod>=4 THEN ((a.atttypmod-4)>>16)&65535 END AS"
-                                + " precision,CASE WHEN t.typname='numeric' AND a.atttypmod>=4 THEN"
+                                + " ordinal,format_type(a.atttypid,a.atttypmod) AS raw_type,"
+                                + " (t.typtype<>'b' OR t.typnamespace<>'pg_catalog'::regnamespace)"
+                                + " AS is_user_defined,CASE WHEN t.typname IN ('varchar','bpchar')"
+                                + " AND a.atttypmod>=4 THEN a.atttypmod-4 END AS length,CASE WHEN"
+                                + " t.typname='numeric' AND a.atttypmod>=4 THEN"
+                                + " ((a.atttypmod-4)>>16)&65535 END AS precision,CASE WHEN"
+                                + " t.typname='numeric' AND a.atttypmod>=4 THEN"
                                 + " (((a.atttypmod-4)&2047)#1024)-1024 END AS scale,NOT"
                                 + " a.attnotnull AS nullable,pg_get_expr(d.adbin,d.adrelid) AS"
                                 + " default_expr,a.attidentity::text AS"
@@ -338,6 +340,11 @@ public final class PostgresMetadataReader implements MetadataReader {
             throws SQLException {
         var result = new java.util.LinkedHashMap<String, String>();
         result.put("generated", column.s("generated"));
+        if (column.yes("is_user_defined")) result.put("is_user_defined", "true");
+        if ("money".equals(column.s("raw_type"))) {
+            for (var row : sql.query("SELECT scale(0::money::numeric) AS money_scale"))
+                result.put("money_scale", row.s("money_scale"));
+        }
         for (var c :
                 sql.query(
                         "SELECT CASE WHEN a.attcollation<>t.typcollation THEN"

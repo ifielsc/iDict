@@ -222,8 +222,10 @@ class NativePlatformMatrixTest {
                         "人工房间说明😀",
                         "中文说明".repeat(1500),
                         null,
-                        "2026-11-29 00:00:00",
+                        "校".repeat(64) + "🌿".repeat(32),
                         null));
+        assertThat(notes.dto(room, null, room.sourceComment()).businessUpdatedAt())
+                .isEqualTo("校".repeat(64) + "🌿".repeat(32));
         assertThat(catalog.queryPage(1, source, null, "人工房间说明", null, false, 1, 20).total())
                 .isPositive();
         var sc = configuration.getDetail(1, source);
@@ -354,7 +356,7 @@ class NativePlatformMatrixTest {
                                         : "SELECT version FROM ifd_schema_history WHERE success="
                                                 + (PLATFORM.equals("postgresql") ? "true" : "1"),
                                 String.class))
-                .containsExactly("1");
+                .containsExactlyInAnyOrder("1", "2");
         Path report = Path.of(System.getProperty("idict.reportRoot"), "matrix");
         Files.createDirectories(report);
         try (var connection = jdbc.getDataSource().getConnection()) {
@@ -373,7 +375,7 @@ class NativePlatformMatrixTest {
                             TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
                             "checks",
                             List.of(
-                                    "V1",
+                                    "V1+V2",
                                     "CRUD",
                                     "paging",
                                     "incremental-idempotence",

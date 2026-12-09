@@ -63,7 +63,7 @@ try {
     $java = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/java.exe' } else { (Get-Command java.exe -ErrorAction Stop).Source }
     if ((& $java --version | Out-String) -notmatch '(?m)^(openjdk|java) 21[. ]') { throw 'Java 21 is required / 需要 Java 21。' }
     $session = [guid]::NewGuid().ToString('N')
-    $arguments = @("-Didict.native.home=$dataRoot", ('-Dloader.path=' + ([uri](Join-Path $dataRoot 'drivers/')).AbsoluteUri),'-jar',(Join-Path $bundle 'idict-starter-1.0.0.jar'),
+    $arguments = @("-Didict.native.home=$dataRoot", ('-Dloader.path=' + ([uri](Join-Path $dataRoot 'drivers/')).AbsoluteUri),'-jar',(Join-Path $bundle 'idict-starter-1.1.0.jar'),
         ('--spring.config.additional-location=' + ([uri](Join-Path $dataRoot 'config/application.yml')).AbsoluteUri + ',optional:' + ([uri](Join-Path $dataRoot 'secrets/bootstrap.properties')).AbsoluteUri),
         ('--logging.config=' + ([uri](Join-Path $PSScriptRoot 'logging.xml')).AbsoluteUri),"--idict.launch-id=$session")
     $process = Start-Process -FilePath $java -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' }) -WorkingDirectory $dataRoot -WindowStyle Hidden -PassThru

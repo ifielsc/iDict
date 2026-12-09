@@ -13,7 +13,7 @@ public record NoteRow(
         String commentOverride,
         String description,
         String updateFrequency,
-        LocalDateTime businessUpdatedAt,
+        String businessUpdatedAt,
         Long rowRevision,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,

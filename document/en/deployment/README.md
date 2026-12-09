@@ -2,17 +2,17 @@
 
 [简体中文](../../zh-CN/deployment/README.md) · [Design home](../design/README.md)
 
-iDict 1.0.0 is a single-instance application with its frontend embedded in one JAR and SQLite by default. Native Windows/Linux installs require Java 21; Linux also requires Bash, coreutils and util-linux. Native Word export requires LibreOffice. The Linux/amd64 Docker image includes Java, LibreOffice and Chinese fonts.
+iDict 1.1.0 is a single-instance application with its frontend embedded in one JAR and SQLite by default. Native Windows/Linux installs require Java 21; Linux also requires Bash, coreutils and util-linux. Native Word export requires LibreOffice. The Linux/amd64 Docker image includes Java, LibreOffice and Chinese fonts.
 
-Download matching files from the [1.0.0 Release](https://github.com/ifielsc/iDict/releases/tag/v1.0.0). Choose `idict-1.0.0-native.zip` for Windows or `idict-1.0.0-native.tar.gz` for Linux; their contents are identical. Docker ZIP/TAR.GZ includes companion files and `images/idict-1.0.0-linux-amd64.tar`. Project source and third-party source are separate assets.
+Download matching files from the [1.1.0 Release](https://github.com/ifielsc/iDict/releases/tag/v1.1.0). Choose `idict-1.1.0-native.zip` for Windows or `idict-1.1.0-native.tar.gz` for Linux; their contents are identical. Docker ZIP/TAR.GZ includes companion files and `images/idict-1.1.0-linux-amd64.tar`. Project source and third-party source are separate assets.
 
 Before extraction, use `Get-FileHash -Algorithm SHA256 <file>` or `sha256sum --check --ignore-missing SHA256SUMS.txt` against the release's `SHA256SUMS.txt`. External checksums cover archives; each package's `MANIFEST.json` covers extracted files. Hashes verify byte integrity, not digital signatures.
 
-Support baselines are MySQL 8+, PostgreSQL 12+, Oracle 11g+ and SQL Server 2016+; SQLite is platform storage only. See [compatibility and verification](../development/p6.md) for exact tested versions and limits. Formal installation starts at V1. Never share a platform database or data directory between running instances.
+Support baselines are MySQL 8+, PostgreSQL 12+, Oracle 11g+ and SQL Server 2016+; SQLite is platform storage only. See [compatibility and verification](../development/p6.md) for exact tested versions and limits. Published V1 is immutable. Fresh 1.1.0 installations apply V1 then V2; existing 1.0.0 installations apply V2 only. Never share a platform database or data directory between running instances.
 
 ## Windows
 
-Extract the ZIP to a stable path such as `C:/apps/idict-1.0.0-native`. Open PowerShell there and set Java and a data directory outside the installation:
+Extract the ZIP to a stable path such as `C:/apps/idict-1.1.0-native`. Open PowerShell there and set Java and a data directory outside the installation:
 
 ```powershell
 $env:JAVA_HOME = 'C:/Java/jdk-21'
@@ -38,7 +38,7 @@ The service uses WinSW 2.12.0 and low-privilege LocalService, with automatic sta
 
 ## Linux
 
-Use a dedicated non-root data owner. Extract the Native TAR.GZ and enter `idict-1.0.0-native`:
+Use a dedicated non-root data owner. Extract the Native TAR.GZ and enter `idict-1.1.0-native`:
 
 ```sh
 export JAVA_HOME=/opt/java21
@@ -85,10 +85,10 @@ For startup failures check Java 21, occupied ports, directory permissions, the s
 
 ## Docker
 
-Extract the Docker bundle and enter `idict-1.0.0-docker`. Create `.env` there with `IDICT_TIMEZONE=Asia/Shanghai`, replacing the zone with the server's actual local zone. Configure and start:
+Extract the Docker bundle and enter `idict-1.1.0-docker`. Create `.env` there with `IDICT_TIMEZONE=Asia/Shanghai`, replacing the zone with the server's actual local zone. Configure and start:
 
 ```sh
-sudo docker load -i images/idict-1.0.0-linux-amd64.tar
+sudo docker load -i images/idict-1.1.0-linux-amd64.tar
 sudo bash configure.sh
 sudo docker compose up -d
 sudo docker compose ps
@@ -108,4 +108,15 @@ Docker backups must include the stopped data volume plus the companion `config/`
 
 Restore to independent directories/databases, verify hashes and permissions, then run one instance and check login, grants, source configuration, categories/rules, notes, samples and exports. Switch after validation; original and restored instances must never run against the same platform database. Keep a rollback backup.
 
-Formal V1 is frozen; future database upgrades append V2 and later migrations. The 1.0.0 bundle supports formal empty-database initialization or an existing formal 1.0.0 instance; development-era databases are not an automatic-upgrade entry. Never rewrite executed migrations, clear migration history or use full synchronization as an upgrade substitute. Rebuilding a dictionary requires deleting its entire source and adding it again.
+Formal V1 is frozen; future database upgrades append V2 and later migrations. The 1.1.0 bundle supports formal empty-database initialization or an existing formal 1.1.0 instance; development-era databases are not an automatic-upgrade entry. Never rewrite executed migrations, clear migration history or use full synchronization as an upgrade substitute. Rebuilding a dictionary requires deleting its entire source and adding it again.
+
+## Upgrading formal 1.0.0 to 1.1.0
+
+1. Confirm the current program is the formal v1.0.0 release with its published V1 migration. Rehearse on an independent copy. Old development databases, cleared migration history or source rebuilds are not upgrade paths.
+2. Stop the single application and verify process exit. Record service paths, data directory/volume names and old archive hashes. Back up all runtime resources, the platform database and optional Redis samples. Retain the old program, configuration, connection key, attachments, rules, maintained notes and external drivers.
+3. Extract verified 1.1.0 into a new installation directory and retain the original data home. For ordinary native processes, use start from the new directory; verify exit before archiving any stale stopped-process record. For Windows/WinSW and Linux/systemd, run service-stop and service-remove from the old package (data retained), then service-install and service-start from the new package with the same IDICT_HOME. Recheck low-privilege service access and Java/Word paths. Do not leave the service pointing at the old installation.
+4. For Docker, stop and back up the old container resources, then load the 1.1.0 image. Preserve the Compose project name, existing data volume and config/secrets/drivers mounts. Update distribution files in the backed-up deployment directory while retaining runtime configuration, explicitly set IDICT_IMAGE=idict:1.1.0 and recreate the container. Verify actual volume names first. Never use down -v or replace the connection key by rerunning configure with new secrets.
+5. On first startup, V2 converts old business timestamps to their original textual representation and retains nulls; source synchronization is unnecessary. Verify health, system version 1.1.0, successful V2, old business values, notes, permissions, categories, rules, samples, login and four export formats. Restarting must not rerun the migration.
+6. Retain the verified old program and complete pre-upgrade backup. On failure or rollback, stop the new instance and restore the pre-upgrade platform database, runtime resources and old program together. Verify service/container paths before starting. MySQL/Oracle DDL cannot rely on uniform transactional rollback; never mark a failed V2 successful manually or revert only the program.
+
+The upgrade neither writes to sources nor removes existing exports. New descriptions can contain non-date text, so external clients must adapt. See [release history](../releases.md). Database V2 and product 1.1.0 use independent numbering.

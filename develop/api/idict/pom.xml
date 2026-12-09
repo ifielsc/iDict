@@ -10,7 +10,7 @@
     </parent>
     <groupId>com.ifielsc</groupId>
     <artifactId>idict</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <packaging>pom</packaging>
     <name>iDict</name>
     <licenses>
@@ -42,47 +42,47 @@
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-common</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-contract</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-spi</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-infra</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-core</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-connector</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-framework</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-api</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
             <dependency>
                 <groupId>com.ifielsc</groupId>
                 <artifactId>idict-starter</artifactId>
-                <version>1.0.0</version>
+                <version>1.1.0</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

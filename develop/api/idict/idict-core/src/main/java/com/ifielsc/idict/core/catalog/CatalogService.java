@@ -20,6 +20,9 @@ import com.ifielsc.idict.infra.entity.MetaObjectRow;
 import com.ifielsc.idict.infra.entity.NoteRow;
 import com.ifielsc.idict.infra.mapper.CatalogMapper;
 import com.ifielsc.idict.infra.mapper.KnowledgeMapper;
+import com.ifielsc.idict.infra.mapper.SourceMapper;
+import com.ifielsc.idict.spi.ColumnTypeFormatter;
+import com.ifielsc.idict.spi.DatabaseType;
 
 import org.springframework.stereotype.Service;
 
@@ -52,6 +55,8 @@ public class CatalogService {
     private final NoteService notes;
     private final PermissionService permissions;
     private final ManagementTransactions transactions;
+    private final SourceMapper sources;
+    private final ColumnTypeFormatter typeFormatter;
 
     public CatalogService(
             CatalogMapper mapper,
@@ -61,7 +66,9 @@ public class CatalogService {
             KnowledgeMapper knowledge,
             NoteService notes,
             PermissionService permissions,
-            ManagementTransactions transactions) {
+            ManagementTransactions transactions,
+            SourceMapper sources,
+            ColumnTypeFormatter typeFormatter) {
         this.mapper = mapper;
         this.batch = batch;
         this.store = store;
@@ -70,6 +77,8 @@ public class CatalogService {
         this.notes = notes;
         this.permissions = permissions;
         this.transactions = transactions;
+        this.sources = sources;
+        this.typeFormatter = typeFormatter;
     }
 
     public PageResult<ObjectSummary> queryPage(
@@ -279,10 +288,15 @@ public class CatalogService {
         return transactions.read(
                 () -> {
                     var row = permissions.object(actor, id, "RESOURCE_READ");
-                    var raw =
-                            codec.read(
-                                    codec.write(store.structure(row)),
-                                    ObjectDetail.Definition.class);
+                    var snapshot = store.structure(row);
+                    var sourceType = DatabaseType.valueOf(sources.find(row.sourceId()).dbType());
+                    var displayTypes = new LinkedHashMap<String, String>();
+                    snapshot.columns()
+                            .forEach(
+                                    c ->
+                                            displayTypes.put(
+                                                    c.name(), typeFormatter.format(sourceType, c)));
+                    var raw = codec.read(codec.write(snapshot), ObjectDetail.Definition.class);
                     boolean ddl = permissions.allowed(actor, "DDL_EXPORT", permissions.target(row));
                     // Expressions and dependency locators may contain names outside the authorized
                     // object.
@@ -303,7 +317,8 @@ public class CatalogService {
                                                             ddl ? c.defaultExpr() : null,
                                                             ddl ? c.identityExpr() : null,
                                                             c.comment(),
-                                                            ddl ? c.properties() : Map.of()))
+                                                            ddl ? c.properties() : Map.of(),
+                                                            displayTypes.get(c.name())))
                                     .toList();
                     var constraints =
                             raw.constraints().stream()

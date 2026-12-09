@@ -13,7 +13,10 @@ final class DdlTypes {
     private DdlTypes() {}
 
     static String nativeType(DatabaseType type, MetadataSnapshot.Column c) {
-        String raw = c.rawType().trim().replaceAll("\\s+", " ");
+        String raw =
+                new com.ifielsc.idict.connector.catalog.SourceTypeFormatter()
+                        .format(type, c)
+                        .replaceAll("\\s+", " ");
         String lower = raw.toLowerCase(Locale.ROOT);
         if (Set.of("true", "1").contains(c.properties().getOrDefault("is_user_defined", "false")))
             throw rejected("TYPE_UNSUPPORTED", c);
@@ -51,7 +54,7 @@ final class DdlTypes {
             else if (lower.equals("raw")) raw += "(" + c.length() + ")";
             if (!raw.toLowerCase(Locale.ROOT)
                     .matches(
-                            "(?:number(?:\\([0-9]+(?:,-?[0-9]+)?\\))?|float(?:\\([0-9]+\\))?|binary_float|binary_double|date|timestamp(?:\\([0-9]\\))?(?:"
+                            "(?:number(?:\\((?:[0-9]+|\\*)(?:,-?[0-9]+)?\\))?|float(?:\\([0-9]+\\))?|binary_float|binary_double|date|timestamp(?:\\([0-9]\\))?(?:"
                                 + " with (?:local )?time zone)?|(?:n?varchar2|n?char)\\([0-9]+(?:"
                                 + " (?:char|byte))?\\)|raw\\([0-9]+\\)|clob|nclob|blob|long|long"
                                 + " raw|rowid|urowid(?:\\([0-9]+\\))?)"))
@@ -94,25 +97,36 @@ final class DdlTypes {
 
     static String convertFloat(
             DatabaseType source, DatabaseType target, MetadataSnapshot.Column c) {
-        String raw = c.rawType().trim().toLowerCase(Locale.ROOT);
+        String raw =
+                c.rawType()
+                        .trim()
+                        .toLowerCase(Locale.ROOT)
+                        .replace(" unsigned", "")
+                        .replace(" zerofill", "");
         boolean single;
-        if (source == DatabaseType.MYSQL && raw.matches("float(?:\\([0-9]+\\))?")) {
+        if (source == DatabaseType.MYSQL && raw.matches("float\\([0-9]+,[0-9]+\\)")) single = true;
+        else if (source == DatabaseType.MYSQL && raw.matches("float(?:\\([0-9]+\\))?")) {
             int bits =
                     raw.contains("(")
                             ? Integer.parseInt(
                                     raw.substring(raw.indexOf('(') + 1, raw.length() - 1))
                             : 24;
-            if (bits < 1 || bits > 53) throw rejected("TYPE_LOSSY", c);
-            single = bits <= 24;
+            if (bits < 0 || bits > 53) throw rejected("TYPE_LOSSY", c);
+            single = !raw.contains("(") || bits <= 24;
         } else if (Set.of("real", "float4", "binary_float").contains(raw)
                 && source != DatabaseType.MYSQL) single = true;
-        else if (Set.of("double", "double precision", "float8", "binary_double").contains(raw))
-            single = false;
-        else if (source == DatabaseType.SQLSERVER && raw.matches("float(?:\\((?:24|53)\\))?"))
-            single =
-                    raw.equals("float(24)")
-                            || raw.equals("float") && c.precision() != null && c.precision() <= 24;
-        else throw rejected("TYPE_LOSSY", c);
+        else if (Set.of("double", "double precision", "float8", "binary_double").contains(raw)
+                || source == DatabaseType.MYSQL
+                        && raw.matches("double(?: precision)?\\([0-9]+,[0-9]+\\)")) single = false;
+        else if (source == DatabaseType.SQLSERVER && raw.matches("float(?:\\([0-9]+\\))?")) {
+            int bits =
+                    raw.contains("(")
+                            ? Integer.parseInt(
+                                    raw.substring(raw.indexOf('(') + 1, raw.length() - 1))
+                            : c.precision() == null ? 53 : c.precision();
+            if (bits < 1 || bits > 53) throw rejected("TYPE_LOSSY", c);
+            single = bits <= 24;
+        } else throw rejected("TYPE_LOSSY", c);
         return switch (target) {
             case MYSQL -> single ? "FLOAT" : "DOUBLE";
             case POSTGRESQL -> single ? "REAL" : "DOUBLE PRECISION";
@@ -208,6 +222,12 @@ final class DdlTypes {
         }
         if (source == target && target == DatabaseType.MYSQL && v.matches("(?i)b'[01]+'")) return v;
         while (v.startsWith("(") && v.endsWith(")")) v = v.substring(1, v.length() - 1).trim();
+        if (source != target
+                && c.normalizedType().equals("BOOLEAN")
+                && v.matches("(?i)true|false|0|1")) {
+            boolean truth = v.equals("1") || v.equalsIgnoreCase("true");
+            return target == DatabaseType.POSTGRESQL ? truth ? "TRUE" : "FALSE" : truth ? "1" : "0";
+        }
         if (v.matches("[-+]?[0-9]+(?:\\.[0-9]+)?"))
             return new java.math.BigDecimal(v).toPlainString();
         if (v.equalsIgnoreCase("NULL")) return "NULL";

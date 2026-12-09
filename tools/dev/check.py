@@ -14,6 +14,9 @@ import zipfile
 from evidence import summarize
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from idict_version import product_version
+VERSION = product_version(ROOT)
 API = ROOT / "develop/api/idict"
 WEB = ROOT / "develop/web/idict"
 parser = argparse.ArgumentParser()
@@ -27,8 +30,8 @@ args = parser.parse_args()
 if args.ddl_fixtures and not args.source_fixtures:
     parser.error("--ddl-fixtures requires --source-fixtures")
 for value in (args.env, args.run):
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", value):
-        parser.error("Environment and run IDs must contain letters, digits, hyphens or underscores")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", value):
+        parser.error("Environment and run IDs must start with a letter/digit and contain letters, digits, dots, hyphens or underscores")
 runtime = ROOT.parent / "runtime" / args.env
 if not (runtime / "resources.md").is_file():
     parser.error("Register or initialize the environment before running checks")
@@ -55,6 +58,7 @@ def run(label, command, cwd=ROOT):
 
 run("documents", [sys.executable, ROOT / "tools/docs/check.py"])
 run("structure", [sys.executable, ROOT / "tools/dev/structure.py"])
+run("version", [sys.executable, ROOT / "tools/version/check.py"])
 formatter = tools.get("java_formatter") or os.environ.get("IDICT_JAVA_FORMATTER")
 if not formatter or not Path(formatter).is_file():
     parser.error("Configure java_formatter in external config/toolchain.json (google-java-format 1.24.0 all-deps)")
@@ -84,7 +88,7 @@ run("java-verify", [*maven, "-B", "-ntp", f"-Didict.testRoot={temporary.as_posix
                    *([f"-Didict.ddlRoot={runtime.as_posix()}"] if args.ddl_fixtures else []),
                    *([f"-Didict.test.word-engine={tools['word_engine']}"] if tools.get("word_engine") else []),
                    f"-Didict.reportRoot={(reports / 'java').as_posix()}", "verify"], API)
-artifact = API / "idict-starter/target/idict-starter-1.0.0.jar"
+artifact = API / f"idict-starter/target/idict-starter-{VERSION}.jar"
 with zipfile.ZipFile(artifact) as archive:
     entries = archive.namelist()
     if "BOOT-INF/classes/static/index.html" not in entries:

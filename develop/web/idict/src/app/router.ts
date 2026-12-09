@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ifielsc
 // SPDX-License-Identifier: MIT
 import { createRouter, createWebHistory } from 'vue-router'
+import { loginLocation } from '../shared/browser/login-location'
 import { useAuth } from '../modules/auth/public/session'
 import { LoginPage } from '../modules/auth/public/components'
 import WorkspaceLayout from './layouts/WorkspaceLayout.vue'
@@ -78,10 +79,10 @@ router.beforeEach(async (to) => {
     try {
       await auth.initialize()
     } catch {
-      return '/login'
+      return loginLocation(to.fullPath)
     }
   }
-  if (!auth.user) return '/login'
+  if (!auth.user) return loginLocation(to.fullPath)
   if (to.matched.some((r) => r.meta.admin) && !auth.user.managementActions.length) return '/portal'
   if (
     to.meta.action &&

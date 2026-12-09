@@ -51,6 +51,14 @@ class NativeDdlMatrixTest {
     }
 
     private Connection connect(DatabaseType type) throws Exception {
+        String prefix =
+                type == DatabaseType.POSTGRESQL
+                        ? "postgres"
+                        : type.name().toLowerCase(java.util.Locale.ROOT);
+        if (!secret(prefix + "Url").isBlank()) {
+            return DriverManager.getConnection(
+                    secret(prefix + "Url"), secret(prefix + "Username"), secret(prefix + "Owner"));
+        }
         return switch (type) {
             case MYSQL ->
                     DriverManager.getConnection(
@@ -90,6 +98,12 @@ class NativeDdlMatrixTest {
     }
 
     private String schema(DatabaseType t) throws Exception {
+        String prefix =
+                t == DatabaseType.POSTGRESQL
+                        ? "postgres"
+                        : t.name().toLowerCase(java.util.Locale.ROOT);
+        String configured = secret(prefix + "Schema");
+        if (!configured.isBlank()) return configured;
         return t == DatabaseType.ORACLE
                 ? secret("oracleUsername")
                 : t == DatabaseType.SQLSERVER ? "dbo" : "idict_fixture";
@@ -180,7 +194,7 @@ class NativeDdlMatrixTest {
                 var table =
                         new MetadataSnapshot.DbObject(
                                 new ObjectIdentity(
-                                        source == DatabaseType.ORACLE ? null : "idict_fixture",
+                                        source == DatabaseType.ORACLE ? null : from.getCatalog(),
                                         schema(source),
                                         "TABLE",
                                         name,
@@ -268,7 +282,13 @@ class NativeDdlMatrixTest {
                             s.executeQuery("SELECT * FROM " + full(target, name) + " WHERE 1=0")) {
                         assertThat(r.getMetaData().getPrecision(2)).isEqualTo(12);
                         assertThat(r.getMetaData().getScale(2)).isEqualTo(2);
-                        assertThat(r.getMetaData().getPrecision(3)).isEqualTo(40);
+                        // NVARCHAR counts UTF-16 units; reserve a surrogate pair per source
+                        // character.
+                        int expectedUnits =
+                                target == DatabaseType.SQLSERVER && source != DatabaseType.SQLSERVER
+                                        ? 80
+                                        : 40;
+                        assertThat(r.getMetaData().getPrecision(3)).isEqualTo(expectedUnits);
                     }
                 }
                 Files.writeString(
@@ -344,10 +364,10 @@ class NativeDdlMatrixTest {
                 switch (type) {
                     case MYSQL ->
                             "SELECT view_definition FROM information_schema.views WHERE"
-                                    + " table_schema='idict_fixture' AND table_name=?";
+                                    + " table_name=? AND table_schema=?";
                     case POSTGRESQL ->
                             "SELECT definition FROM pg_catalog.pg_views WHERE"
-                                    + " schemaname='idict_fixture' AND viewname=?";
+                                    + " viewname=? AND schemaname=?";
                     case ORACLE -> "SELECT text FROM user_views WHERE view_name=?";
                     case SQLSERVER ->
                             "SELECT m.definition FROM sys.sql_modules m JOIN sys.objects o ON"
@@ -355,6 +375,8 @@ class NativeDdlMatrixTest {
                 };
         try (var s = c.prepareStatement(sql)) {
             s.setString(1, view);
+            if (type == DatabaseType.MYSQL || type == DatabaseType.POSTGRESQL)
+                s.setString(2, schema(type));
             try (var r = s.executeQuery()) {
                 assertThat(r.next()).isTrue();
                 return r.getString(1);
@@ -369,7 +391,7 @@ class NativeDdlMatrixTest {
                 connection
                         .getMetaData()
                         .getColumns(
-                                source == DatabaseType.MYSQL ? "idict_fixture" : null,
+                                source == DatabaseType.MYSQL ? schema(source) : null,
                                 schema(source),
                                 name,
                                 null)) {

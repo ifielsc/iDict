@@ -30,6 +30,7 @@ jobs:
           python-version: '3.12'
       - run: python tools/docs/check.py
       - run: python tools/dev/structure.py
+      - run: python tools/version/check.py
       - run: python tools/repository/check.py
   full:
     if: github.event_name == 'workflow_dispatch' && inputs.full

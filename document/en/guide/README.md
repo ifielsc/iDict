@@ -1,4 +1,4 @@
-# iDict 1.0.0 user guide
+# iDict 1.1.0 user guide
 
 [简体中文](../../zh-CN/guide/README.md) · [Design home](../design/README.md)
 
@@ -42,7 +42,7 @@ Simple schedules use server local time. Restarting does not resume interrupted t
 
 Each export covers one source or selected tables and views within it. Excel, Word and PDF contain no samples. Word pagination and its table of contents require LibreOffice. PDF and Word use A4 pages.
 
-DDL is one UTF-8 SQL file, with native or cross-database conversion. Target schema is optional; an empty value does not inherit the source schema or create a schema. Review warnings and validate in a separate target environment. Unknown or lossy types, missing dependencies and unsupported integrity constraints prevent affected objects from being generated. Omitted optional attributes produce warnings. PostgreSQL named not-null constraints retain column NOT NULL semantics, with a warning that the separate constraint name is omitted.
+DDL is one UTF-8 SQL file, with native or cross-database conversion. Target schema is optional; an empty value does not inherit the source schema or create a schema. Review warnings and validate in a separate target environment. Types without reliable mappings, missing dependencies and unsupported integrity constraints prevent affected objects from being generated. Acceptable lossy conversions retain fields and warn; omitted optional attributes also produce diagnostics. PostgreSQL named not-null constraints retain column NOT NULL semantics, with a note that the separate constraint name is omitted.
 
 Export records expire under the retention policy. Filename dates and business timestamps follow server local time. Downloads recheck permissions and task state.
 
@@ -57,3 +57,17 @@ Switching language or theme preserves the current business location and form dra
 Stop the instance and back up all runtime data, platform storage, configuration, connection keys, attachments and sample storage. Validate restoration in independent directories and databases before switching the single instance; see the [deployment guide](../deployment/README.md). Do not clear migration history, reset metadata separately or reset passwords to repair an installation.
 
 A complete rebuild requires deleting the entire source and its associated records, adding it again and running incremental collection. Deletion affects manual content and grants; review the deletion preview and backups first.
+
+## Browsing and maintained information in 1.1.0
+
+Business update information is a description, separate from actual system timestamps. Enter “as of yesterday”, “checked at month end” or a date string, up to 128 UTF-16 units. Line breaks and control characters are rejected, surrounding whitespace is removed and blank becomes null. Update frequency and sync/sample/edit timestamps remain separate; document exports retain the text.
+
+Portal URLs identify the source and object. Share them with authorized users or restore an object by refreshing or using browser back/forward. Deleted, hidden or inaccessible objects appear unavailable; links do not grant access. Query/export draft leave protection remains active.
+
+“Recently viewed” beneath search retains the four most recent successfully opened objects, deduplicated with the latest first. This is not search-term history. Records are isolated by account within the browser tab session, cleared on logout and removed when inaccessible. Samples, notes and credentials are not stored. On phones, scroll the row horizontally.
+
+The data-type column displays the complete known source declaration, including length, fractional precision and applicable BYTE/CHAR or MAX semantics; hover to read long values. Missing parameters are not invented. Document display never replaces source types with DDL target mappings.
+
+DDL preflight shows generated/skipped objects and warning-group counts. Expand a group for objects, members and complete source/target types. General notes are collapsed; actual precision, capacity, empty-string, timezone and automatic-behavior changes remain visible. New preflight, export history and SQL headers use the same grouping; old files are not rewritten.
+
+For cross-database ORACLE exports, “Oracle character settings (advanced)” defaults to ordinary CHAR/VARCHAR2/CLOB. The target database character set must cover source characters; AL32UTF8 is recommended. The Unicode option uses NCHAR/NVARCHAR2/NCLOB. Explicit national-character sources retain N types even under the default policy. Length units and target capacities determine declarations and possible promotion to LOBs; nullability, keys and capacity are still checked. See the [complete type conversion reference](ddl-types.md).

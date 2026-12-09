@@ -644,11 +644,49 @@ class KnowledgeIntegrationTest {
     }
 
     @Test
+    void businessTimeIsBoundedPlainTextAndIndependentOfSystemTime() throws Exception {
+        long s = source();
+        sync(s, object("campus_building", "TABLE", "Building", "Campus"));
+        long id = id(s, "campus_building");
+        String revision = null;
+        for (String value :
+                List.of(
+                        "截至昨日 / through yesterday",
+                        "2026-11-06 10:20:30",
+                        "x".repeat(128),
+                        "   ")) {
+            notes.update(1, id, null, new NoteRequest("INHERIT", null, "", "每日", value, revision));
+            var detail = catalog.getDetail(1, id).note();
+            assertThat(detail.businessUpdatedAt()).isEqualTo(value.isBlank() ? null : value);
+            assertThat(detail.editedAt())
+                    .matches("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}");
+            revision = detail.revision();
+        }
+        String current = revision;
+        for (String invalid :
+                List.of("x".repeat(129), "line\nbreak", "tab\tvalue", "line\u2028break")) {
+            assertThatThrownBy(
+                            () ->
+                                    notes.update(
+                                            1,
+                                            id,
+                                            null,
+                                            new NoteRequest(
+                                                    "INHERIT", null, "", null, invalid, current)))
+                    .hasMessage("BAD_REQUEST");
+        }
+    }
+
+    @Test
     void annotationsSurviveChangesDisappearanceAndReappearanceWithEmptyOverride() throws Exception {
         long s = source();
         var a = object("alpha", "TABLE", "source remark", "source field");
         sync(s, a);
         long first = id(s, "alpha");
+        String resource = catalog.getDetail(1, first).summary().resourceKey();
+        assertThat(portal.resolve(1, s, resource).summary().id()).isEqualTo(Long.toString(first));
+        assertThatThrownBy(() -> portal.resolve(1, s + 1000000, resource)).hasMessage("NOT_FOUND");
+        assertThatThrownBy(() -> portal.resolve(1, s, "invalid")).hasMessage("BAD_REQUEST");
         notes.update(1, first, null, note("OVERRIDE", "", null));
         String key = catalog.getDetail(1, first).columnNotes().get("customer_code").columnKey();
         notes.update(
@@ -673,6 +711,8 @@ class KnowledgeIntegrationTest {
         assertThatThrownBy(() -> catalog.getDetail(1, first)).hasMessage("NOT_FOUND");
         sync(s, a);
         long reappeared = id(s, "alpha");
+        assertThat(portal.resolve(1, s, resource).summary().id())
+                .isEqualTo(Long.toString(reappeared));
         assertThat(reappeared).isNotEqualTo(first);
         assertThat(catalog.getDetail(1, reappeared).note().effectiveComment()).isEmpty();
         sync(s, object("renamed", "TABLE", "new source", "new field"));
@@ -1416,6 +1456,8 @@ class KnowledgeIntegrationTest {
         assertThat(portal.search(u, s, "表备注", "FIELD", null, false, 1, 20).total()).isZero();
         assertThat(portal.search(1, s, null, "ALL", null, false, 1, 20).total()).isEqualTo(2);
         assertThatThrownBy(() -> portal.detail(1, id(s, "hidden"))).hasMessage("NOT_FOUND");
+        assertThatThrownBy(() -> portal.resolve(1, s, metadata.find(id(s, "hidden")).resourceKey()))
+                .hasMessage("NOT_FOUND");
         assertThatThrownBy(() -> portal.detail(1, id(s, "routine"))).hasMessage("NOT_FOUND");
         var account = login(users.getDetail(u).loginName());
         var response =
@@ -1440,6 +1482,13 @@ class KnowledgeIntegrationTest {
                 .singleElement()
                 .satisfies(v -> assertThat(v.objectCount()).isEqualTo(1));
         assertThat(portal.detail(u, id(s, "alpha")).structure().indexes()).isEmpty();
+        assertThat(
+                        portal.resolve(u, s, metadata.find(id(s, "alpha")).resourceKey())
+                                .structure()
+                                .indexes())
+                .isEmpty();
+        assertThatThrownBy(() -> portal.resolve(u, s, metadata.find(id(s, "beta")).resourceKey()))
+                .isInstanceOf(com.ifielsc.idict.common.BusinessException.class);
         assertThatThrownBy(() -> portal.search(u, s, "USD", "INVALID", null, false, 1, 20))
                 .hasMessage("BAD_REQUEST");
     }

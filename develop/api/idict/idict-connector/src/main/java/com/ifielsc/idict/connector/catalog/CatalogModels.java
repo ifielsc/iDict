@@ -62,6 +62,9 @@ public final class CatalogModels {
     public static String normalized(String raw) {
         if (raw == null || raw.contains("[]")) return "UNKNOWN";
         String type = raw.toLowerCase(Locale.ROOT).replaceAll("\\(.*", "").trim();
+        if (type.equals("year")) return "INTEGER";
+        if (type.equals("long")) return "STRING";
+        if (type.equals("long raw")) return "BINARY";
         if (type.matches(
                 "(tinyint|smallint|mediumint|int|integer|int2|int4|serial|smallserial|bigint|int8|bigserial).*"))
             return "INTEGER";

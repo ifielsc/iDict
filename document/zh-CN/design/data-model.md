@@ -38,7 +38,7 @@
 
 | 逻辑表 | 关键字段 | 约束及关系 |
 | --- | --- | --- |
-| ifd_object_note | source_id、resource_key、comment_mode、comment_override、description、update_frequency、business_updated_at | source_id + resource_key 唯一；description 为受控富文本/Markdown 内容 |
+| ifd_object_note | source_id、resource_key、comment_mode、comment_override、description、update_frequency、business_updated_at | source_id + resource_key 唯一；description 为受控富文本/Markdown 内容；business_updated_at 从正式 V2 起为可空 128 字符文本 |
 | ifd_column_note | source_id、resource_key、column_key、comment_mode、comment_override、description | source_id + column_key 唯一 |
 | ifd_attachment | source_id、owner_resource_key、storage_key、mime_type、size、original_name | 文件在运行目录；下载按归属对象鉴权，不提供公开物理路径 |
 | ifd_category | source_id、parent_id、name、sort_order | 分类树最多四级；禁止环和跨数据源父子关系 |

@@ -65,6 +65,7 @@ export function descriptionPreview(text: string): string {
     .trim()
 }
 export function fieldType(column: Column): string {
+  if (column.displayType != null) return column.displayType
   const raw = column.rawType
   if (raw.includes('(')) return raw
   if (/^(?:n?varchar2?|n?char|varbinary|binary)$/i.test(raw) && column.length != null)

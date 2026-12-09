@@ -30,7 +30,9 @@ vendors = ["sqlite", "mysql", "oracle", "sqlserver", "postgresql"]
 models = []
 for vendor in vendors:
     folder = API / "idict-starter/src/main/resources/db/release" / vendor
-    assert [p.name for p in folder.glob("*.sql")] == ["V1__platform_baseline.sql"]
+    assert sorted(p.name for p in folder.glob("*.sql")) == [
+        "V1__platform_baseline.sql", "V2__business_update_text.sql"
+    ], f"Release migration versions differ: {vendor}"
     sql = (folder / "V1__platform_baseline.sql").read_text(encoding="utf-8")
     tables = set(re.findall(r"CREATE TABLE (ifd_[a-z_]+)", sql))
     models.append(tables)
@@ -45,4 +47,4 @@ for source in list(API.glob("*/src/main/**/*.java")) + list(API.glob("*/src/main
     text = source.read_text(encoding="utf-8")
     assert not re.search(r"clearBeforeSync|fullSync|ZoneOffset.UTC|Instant.now\(", text), source
 assert not (ROOT / "runtime").exists(), "Runtime resources must remain outside source"
-print("PASS: nine-module DAG, five-vendor current V1 structure, MIT headers and runtime boundaries")
+print("PASS: nine-module DAG, frozen five-vendor V1 baseline plus V2 parity, MIT headers and runtime boundaries")

@@ -2,6 +2,8 @@
 
 [简体中文](../../zh-CN/development/portal-reader.md) · [Design home](../design/README.md)
 
+The current local second-round contract dated 2026-12-07 is described in [Second product optimization](product-optimization-2.md): compatible type conversions with explicit notices supersede historical strict rejection of lossy conversions below. Previous acceptance does not verify this round of behavior.
+
 On 2026-11-21 the user approved the reading-focused `/portal`: remove the match-location column from search results and add independent row numbers to sample and query results. The administrator maintenance workspace retains its existing layout.
 
 ## Finding objects

@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
               </button>
               <span v-else>{{ value(row.name, 'label') || '—' }}</span>
             </td>
-            <td class="physical-name">{{ row.rawType }}</td>
+            <td class="physical-name">{{ row.displayType || row.rawType }}</td>
             <td>
               {{ row.nullable == null ? '—' : t(row.nullable ? 'catalog.yes' : 'catalog.no') }}
             </td>

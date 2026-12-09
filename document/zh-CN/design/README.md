@@ -75,3 +75,5 @@ P1 同时固定单一同步契约、数据源删除契约、不会被浏览器�
 [品牌与登录页](../development/branding-and-login.md)
 
 [1.0.0 集中验收与交付](../development/p6.md)
+
+[第二轮产品优化：业务时间、导航、最近访问、完整类型与 DDL](../development/product-optimization-2.md)

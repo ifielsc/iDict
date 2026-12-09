@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 export const portalMessages = {
   'zh-CN': {
+    recent: '最近访问',
     basic: '基本信息',
     samples: '样例数据',
     query: '查询',
@@ -67,6 +68,7 @@ export const portalMessages = {
     unavailable: '该表不存在或已不可访问',
   },
   en: {
+    recent: 'Recently viewed',
     basic: 'Basic information',
     samples: 'Sample data',
     query: 'Query',

@@ -718,7 +718,7 @@ class DdlSqlTest {
                     .contains(
                             switch (target) {
                                 case ORACLE -> "CHAR(40 CHAR)";
-                                case SQLSERVER -> "NCHAR(40)";
+                                case SQLSERVER -> "NCHAR(80)";
                                 default -> "CHAR(40)";
                             });
             assertThat(output.sql())
@@ -732,7 +732,11 @@ class DdlSqlTest {
                             });
             assertThat(output.issues())
                     .extracting(DdlExporter.Issue::code)
-                    .containsExactly("DEFAULT_TIME_REVIEW", "COLLATION_REVIEW");
+                    .contains("TYPE_DATE_RANGE_REVIEW", "DEFAULT_TIME_REVIEW", "COLLATION_REVIEW");
+            if (target == DatabaseType.ORACLE)
+                assertThat(output.issues())
+                        .extracting(DdlExporter.Issue::code)
+                        .contains("TYPE_EMPTY_STRING_NULL");
             var auto =
                     table(
                             DatabaseType.MYSQL,
@@ -752,7 +756,10 @@ class DdlSqlTest {
             assertThat(rejected.issues())
                     .extracting(DdlExporter.Issue::code)
                     .containsExactly(
-                            "DEFAULT_TIME_REVIEW", "ON_UPDATE_OMITTED", "COLLATION_REVIEW");
+                            "TYPE_DATE_RANGE_REVIEW",
+                            "DEFAULT_TIME_REVIEW",
+                            "ON_UPDATE_OMITTED",
+                            "COLLATION_REVIEW");
         }
     }
 }

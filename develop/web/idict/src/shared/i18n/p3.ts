@@ -18,6 +18,7 @@ export const p3Messages = {
         '支持段落、# 标题、- 列表和同对象图片。图片语法：![说明](attachment:ID)。不支持 HTML 或外部链接。',
       frequency: '业务更新频率',
       businessTime: '业务更新时间',
+      businessTimeHint: '例如：截至昨日、每个工作日18点后',
       editedAt: '人工编辑时间',
       synchronizedAt: '结构更新时间',
 
@@ -135,6 +136,7 @@ export const p3Messages = {
         'Supports paragraphs, # headings, - lists and owned images: ![description](attachment:ID). HTML and external links are not supported.',
       frequency: 'Business update frequency',
       businessTime: 'Business updated at',
+      businessTimeHint: 'For example: through yesterday, after 18:00 on weekdays',
       editedAt: 'Annotation edited at',
       synchronizedAt: 'Structure updated at',
 

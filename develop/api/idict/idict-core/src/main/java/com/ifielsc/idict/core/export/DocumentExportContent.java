@@ -114,7 +114,7 @@ final class DocumentExportContent {
                             column.name(),
                             ExportRenderer.text(
                                     note == null ? column.comment() : note.fieldLabel()),
-                            PdfExportPlan.value(column.rawType()),
+                            PdfExportPlan.value(column.displayType()),
                             column.nullable() == null
                                     ? ""
                                     : labels.get(column.nullable() ? "yes" : "no"),

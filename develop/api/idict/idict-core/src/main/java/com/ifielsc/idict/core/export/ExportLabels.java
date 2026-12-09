@@ -8,6 +8,101 @@ final class ExportLabels {
     private static final Map<String, String[]> LABELS =
             Map.ofEntries(
                     Map.entry(
+                            "TYPE_CHARACTERSET_REVIEW",
+                            new String[] {
+                                "目标字符集须覆盖源字符：Oracle 常规类型建议 AL32UTF8；PostgreSQL 使用 UTF8；SQL Server"
+                                        + " 补充字符需支持 SC 的排序规则。",
+                                "The target character set must cover the source: AL32UTF8 for"
+                                        + " Oracle standard types, UTF8 for PostgreSQL, and an"
+                                        + " SC-capable collation for SQL Server supplementary"
+                                        + " characters."
+                            }),
+                    Map.entry(
+                            "TYPE_NATIONAL_CHARSET",
+                            new String[] {
+                                "Oracle 使用国家字符类型，按国家字符集容量生成；来源长度单位已换算，实际国家字符集需支持所用字符。",
+                                "Oracle national character types are sized for the national"
+                                    + " encoding; source length units are converted and the"
+                                    + " national character set must support the characters used."
+                            }),
+                    Map.entry(
+                            "TYPE_EMPTY_STRING_NULL",
+                            new String[] {
+                                "Oracle 将普通字符列的空字符串视为 NULL；与来源的空串语义不同。",
+                                "Oracle treats empty strings in scalar character columns as NULL;"
+                                        + " source empty-string semantics differ."
+                            }),
+                    Map.entry(
+                            "TYPE_TIME_RANGE_REDUCED",
+                            new String[] {
+                                "来源可表示 24:00:00，目标日内时间类型不能表示该边界值。",
+                                "The source accepts 24:00:00, which the target time-of-day type"
+                                        + " cannot represent."
+                            }),
+                    Map.entry(
+                            "TYPE_APPROXIMATE",
+                            new String[] {
+                                "已保留字段并转换为近似数值，部分有效数字可能丢失。",
+                                "The column uses an approximate numeric representation; significant"
+                                        + " digits may be lost."
+                            }),
+                    Map.entry(
+                            "TYPE_SCALE_REDUCED",
+                            new String[] {
+                                "已降低小数位或秒精度，写入目标库时可能舍入。",
+                                "Fractional or temporal precision was reduced; target values may be"
+                                        + " rounded."
+                            }),
+                    Map.entry(
+                            "TYPE_RULES_RELAXED",
+                            new String[] {
+                                "已保留可表示的数值，原类型的取值限制或舍入规则不再完全一致。",
+                                "Representable values are retained, but source range restrictions"
+                                        + " or rounding rules differ."
+                            }),
+                    Map.entry(
+                            "TYPE_LENGTH_SEMANTICS",
+                            new String[] {
+                                "字节、字符或 Unicode 长度单位存在差异，请复核字符集及尾随空格行为。",
+                                "Byte, character or Unicode length units differ; review character"
+                                        + " sets and trailing spaces."
+                            }),
+                    Map.entry(
+                            "TYPE_STORAGE_CHANGED",
+                            new String[] {
+                                "字段已生成，存储表示、定长行为或专用类型操作发生变化。",
+                                "The column was generated with a different representation,"
+                                        + " fixed-length behavior or type-specific operations."
+                            }),
+                    Map.entry(
+                            "TYPE_CAPACITY_REVIEW",
+                            new String[] {
+                                "已转换为目标大字段类型，最大容量可能不同。",
+                                "The target large-object type may have a different maximum"
+                                        + " capacity."
+                            }),
+                    Map.entry(
+                            "TYPE_TIMEZONE_REVIEW",
+                            new String[] {
+                                "时区名称、偏移或会话时区换算行为不能完全保留。",
+                                "Time-zone region, offset or"
+                                        + " session-zone conversion semantics may differ."
+                            }),
+                    Map.entry(
+                            "TYPE_DATE_RANGE_REVIEW",
+                            new String[] {
+                                "日期时间字段已生成，请复核目标日期范围及零日期等特殊值。",
+                                "The date/time column was generated; review the target date range"
+                                        + " and special values such as zero dates."
+                            }),
+                    Map.entry(
+                            "ROW_SHAPE_UNSUPPORTED",
+                            new String[] {
+                                "字段数量或估算行长度超出目标常规表限制，未生成该对象。",
+                                "The column count or estimated row length exceeds ordinary target"
+                                        + " table limits; the object was skipped."
+                            }),
+                    Map.entry(
                             "ON_UPDATE_OMITTED",
                             new String[] {
                                 "已省略自动更新时间逻辑，字段正常生成。",
@@ -107,8 +202,9 @@ final class ExportLabels {
                     Map.entry(
                             "TYPE_LOSSY",
                             new String[] {
-                                "类型转换可能丢失语义或精度，已拒绝。",
-                                "Conversion may lose type semantics or precision and was rejected."
+                                "没有满足范围或语义要求的可靠类型映射，未生成该对象。",
+                                "No reliable mapping meets the range or semantic requirements; the"
+                                        + " object was skipped."
                             }),
                     Map.entry(
                             "TYPE_UNSUPPORTED",

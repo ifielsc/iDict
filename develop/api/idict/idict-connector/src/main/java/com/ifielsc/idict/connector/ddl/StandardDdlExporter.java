@@ -215,6 +215,7 @@ public final class StandardDdlExporter implements DdlExporter {
             List<Issue> issues) {
         var object = input.object();
         if (object.columns().isEmpty()) throw new Rejected("DEFINITION_UNAVAILABLE", "");
+        if (input.sourceType() != target) validateConvertedTable(input, target, all);
         var lines = new ArrayList<String>();
         var foreignKeys = new StringBuilder();
         var dependencies = new LinkedHashSet<String>();
@@ -241,7 +242,7 @@ public final class StandardDdlExporter implements DdlExporter {
             if (!columnNames.containsAll(columns))
                 throw new Rejected("CONSTRAINT_UNSUPPORTED", constraint.name());
             String body;
-            if (constraint.kind().equals("NOT_NULL")) {
+            if (notNullConstraint(input.sourceType(), constraint)) {
                 // PostgreSQL 18 catalogs named NOT NULL constraints separately from attnotnull.
                 if (columns.size() != 1
                         || object.columns().stream()
@@ -446,7 +447,8 @@ public final class StandardDdlExporter implements DdlExporter {
             List<Issue> issues,
             Set<String> identities) {
         // Base type and name must be reliable even when optional behavior is omitted.
-        String base = q(target, c.name()) + " " + type(input.sourceType(), target, c);
+        String mappedType = CompatibleDdlTypes.type(input, target, c, issues);
+        String base = q(target, c.name()) + " " + mappedType;
         String generation = null;
         boolean generated = false;
         try {
@@ -507,7 +509,18 @@ public final class StandardDdlExporter implements DdlExporter {
                             c,
                             "DEFAULT_OMITTED",
                             issues,
-                            () -> DdlTypes.defaultSql(input.sourceType(), target, c));
+                            () -> {
+                                String value = DdlTypes.defaultSql(input.sourceType(), target, c);
+                                if (input.sourceType() != target
+                                        && target == DatabaseType.MYSQL
+                                        && (mappedType.contains("TEXT")
+                                                || mappedType.contains("BLOB")
+                                                || mappedType.equals("JSON"))
+                                        && !value.isEmpty()
+                                        && !value.equals("NULL"))
+                                    throw new Rejected("DEFAULT_UNSUPPORTED", c.name());
+                                return value;
+                            });
             if (!def.isEmpty()) {
                 sql += " DEFAULT " + def;
                 if (DdlTypes.convertedTimeDefault(input.sourceType(), target, c) != null)
@@ -528,7 +541,111 @@ public final class StandardDdlExporter implements DdlExporter {
                 sql += " ON UPDATE " + update.group(1).toUpperCase(Locale.ROOT);
             else issues.add(new Issue(input.key(), "ON_UPDATE_OMITTED", c.name()));
         }
+        if (input.sourceType() != target
+                && c.normalizedType().equals("BOOLEAN")
+                && Set.of(DatabaseType.MYSQL, DatabaseType.ORACLE).contains(target))
+            sql += " CHECK (" + q(target, c.name()) + " IN (0,1))";
         return sql;
+    }
+
+    private void validateConvertedTable(Input input, DatabaseType target, List<Input> all) {
+        int maxColumns =
+                switch (target) {
+                    case MYSQL -> 1017;
+                    case POSTGRESQL -> 1600;
+                    case ORACLE -> 1000;
+                    case SQLSERVER -> 1024;
+                };
+        if (input.object().columns().size() > maxColumns)
+            throw new Rejected("ROW_SHAPE_UNSUPPORTED", "");
+        var types = new LinkedHashMap<String, String>();
+        for (var c : input.object().columns())
+            types.put(
+                    c.name(),
+                    CompatibleDdlTypes.map(input.sourceType(), target, c, input.oracleUnicode())
+                            .sql());
+        if (target == DatabaseType.MYSQL
+                && types.values().stream().mapToLong(t -> inlineBytes(t, target)).sum()
+                                + (types.size() + 7) / 8
+                        > 65535) throw new Rejected("ROW_SHAPE_UNSUPPORTED", "");
+        for (var constraint : input.object().constraints()) {
+            if (Set.of("PRIMARY_KEY", "UNIQUE", "FOREIGN_KEY").contains(constraint.kind())) {
+                var keys =
+                        constraint.columns().stream()
+                                .map(MetadataSnapshot.ConstraintColumn::columnName)
+                                .toList();
+                validateKeyTypes(types, keys, target, "CONSTRAINT_UNSUPPORTED", constraint.name());
+            }
+            if (constraint.kind().equals("FOREIGN_KEY")) {
+                var parent =
+                        all.stream()
+                                .filter(
+                                        v ->
+                                                v.sourceType() == input.sourceType()
+                                                        && v.object()
+                                                                .identity()
+                                                                .equals(constraint.reference()))
+                                .findFirst();
+                if (parent.isEmpty())
+                    continue; // Existing dependency reporting supplies the locator.
+                for (var pair : constraint.columns()) {
+                    var parentColumn =
+                            parent.get().object().columns().stream()
+                                    .filter(c -> c.name().equals(pair.referencedColumnName()))
+                                    .findFirst();
+                    if (parentColumn.isEmpty()) continue;
+                    String parentType =
+                            CompatibleDdlTypes.map(
+                                            parent.get().sourceType(),
+                                            target,
+                                            parentColumn.get(),
+                                            parent.get().oracleUnicode())
+                                    .sql();
+                    if (!parentType.equals(types.get(pair.columnName())))
+                        throw new Rejected("CONSTRAINT_UNSUPPORTED", constraint.name());
+                }
+            }
+        }
+    }
+
+    private static long inlineBytes(String type, DatabaseType target) {
+        var length =
+                java.util.regex.Pattern.compile(
+                                "(?:N?VARCHAR2?|N?CHAR|VARBINARY|BINARY|RAW)\\(([0-9]+)(?: CHAR|"
+                                        + " BYTE)?\\)")
+                        .matcher(type);
+        if (length.matches()) {
+            long n = Long.parseLong(length.group(1));
+            return n * (type.contains("CHAR") ? target == DatabaseType.SQLSERVER ? 2 : 4 : 1) + 2;
+        }
+        return 32;
+    }
+
+    private void validateKeyTypes(
+            java.util.Map<String, String> types,
+            List<String> names,
+            DatabaseType target,
+            String code,
+            String member) {
+        long bytes = 0;
+        for (String name : names) {
+            String type = types.get(name);
+            if (type == null
+                    || type.contains("MAX")
+                    || type.contains("CLOB")
+                    || type.contains("BLOB")
+                    || type.equals("JSON")
+                    || type.equals("XML")
+                    || target != DatabaseType.POSTGRESQL && type.equals("TEXT")
+                    || type.endsWith("TEXT") && target == DatabaseType.MYSQL)
+                throw new Rejected(code, member);
+            bytes += inlineBytes(type, target);
+        }
+        int max =
+                target == DatabaseType.MYSQL
+                        ? 3072
+                        : target == DatabaseType.SQLSERVER ? 900 : Integer.MAX_VALUE;
+        if (bytes > max) throw new Rejected(code, member);
     }
 
     private boolean hasIdentityKey(MetadataSnapshot.DbObject object, String name) {
@@ -544,6 +661,23 @@ public final class StandardDdlExporter implements DdlExporter {
                                         !i.columns().isEmpty()
                                                 && name.equals(
                                                         i.columns().getFirst().columnName()));
+    }
+
+    private boolean notNullConstraint(DatabaseType source, MetadataSnapshot.Constraint constraint) {
+        if (constraint.kind().equals("NOT_NULL")) return true;
+        // Older PostgreSQL snapshots predate contype='n' classification. Recognize
+        // only an exact single-column NOT NULL declaration; other OTHER constraints
+        // remain unsupported. The caller also verifies the column's nullable flag.
+        if (source != DatabaseType.POSTGRESQL
+                || !constraint.kind().equals("OTHER")
+                || constraint.columns().size() != 1
+                || constraint.expression() == null) return false;
+        String expression = constraint.expression().strip();
+        var match =
+                java.util.regex.Pattern.compile("(?is)^NOT\\s+NULL\\s+(.+)$").matcher(expression);
+        if (!match.matches()) return false;
+        String name = constraint.columns().getFirst().columnName();
+        return match.group(1).equals(name) || match.group(1).equals(q(source, name));
     }
 
     private String optional(
@@ -722,6 +856,23 @@ public final class StandardDdlExporter implements DdlExporter {
             MetadataSnapshot.Index index,
             String destination,
             boolean inline) {
+        if (input.sourceType() != target) {
+            var types = new LinkedHashMap<String, String>();
+            for (var c : input.object().columns())
+                types.put(
+                        c.name(),
+                        CompatibleDdlTypes.map(input.sourceType(), target, c, input.oracleUnicode())
+                                .sql());
+            validateKeyTypes(
+                    types,
+                    index.columns().stream()
+                            .filter(c -> !Boolean.TRUE.equals(c.includedFlag()))
+                            .map(MetadataSnapshot.IndexColumn::columnName)
+                            .toList(),
+                    target,
+                    "INDEX_UNSUPPORTED",
+                    index.name());
+        }
         String method = index.method() == null ? "" : index.method().toUpperCase(Locale.ROOT);
         boolean same = input.sourceType() == target;
         boolean ordinary =
@@ -976,98 +1127,6 @@ public final class StandardDdlExporter implements DdlExporter {
         }
         if (index != plan.parameters().size()) throw new Rejected("EXPRESSION_UNSUPPORTED", "");
         return sql.toString();
-    }
-
-    private String type(DatabaseType source, DatabaseType target, MetadataSnapshot.Column c) {
-        if (source == target) return DdlTypes.nativeType(target, c);
-        String raw = c.rawType().toLowerCase(Locale.ROOT);
-        if (raw.contains("unsigned")
-                || raw.contains("with time zone")
-                || raw.contains("local time zone")
-                || raw.contains("[]")) throw new Rejected("TYPE_LOSSY", c.name());
-        return switch (c.normalizedType()) {
-            case "INTEGER" -> {
-                if (source == target
-                        && raw.matches(
-                                "tinyint|smallint|mediumint|int|integer|bigint|int2|int4|int8"))
-                    yield switch (raw) {
-                        case "int2" -> "SMALLINT";
-                        case "int4" -> "INTEGER";
-                        case "int8" -> "BIGINT";
-                        default -> raw.toUpperCase(Locale.ROOT);
-                    };
-                yield target == DatabaseType.ORACLE ? "NUMBER(19,0)" : "BIGINT";
-            }
-            case "DECIMAL" -> {
-                if (c.precision() == null
-                        || c.scale() == null
-                        || c.precision() < 1
-                        || c.precision() > 38
-                        || c.scale() < 0
-                        || c.scale() > c.precision()) throw new Rejected("TYPE_LOSSY", c.name());
-                yield (target == DatabaseType.ORACLE ? "NUMBER" : "DECIMAL")
-                        + "("
-                        + c.precision()
-                        + ","
-                        + c.scale()
-                        + ")";
-            }
-            case "STRING" -> {
-                if (source == DatabaseType.MYSQL && raw.matches("tinytext|text|mediumtext")) {
-                    yield switch (target) {
-                        case POSTGRESQL -> "TEXT";
-                        case SQLSERVER -> "NVARCHAR(MAX)";
-                        case ORACLE -> "CLOB";
-                        default -> throw new Rejected("TYPE_UNSUPPORTED", c.name());
-                    };
-                }
-                if (source == DatabaseType.MYSQL
-                        && target == DatabaseType.MYSQL
-                        && raw.matches("tinytext|text|mediumtext|longtext"))
-                    yield raw.toUpperCase(Locale.ROOT);
-                boolean fixed = raw.matches("(?:n?char|character)(?:\\(.*)?");
-                if (c.length() == null
-                        || c.length() < 1
-                        || c.length() > 4000
-                        || raw.contains("text")
-                        || raw.contains("clob")) throw new Rejected("TYPE_LOSSY", c.name());
-                if (fixed) {
-                    if (target == DatabaseType.ORACLE && c.length() > 2000
-                            || target == DatabaseType.MYSQL && c.length() > 255)
-                        throw new Rejected("TYPE_LOSSY", c.name());
-                    yield switch (target) {
-                        case ORACLE -> "CHAR(" + c.length() + " CHAR)";
-                        case SQLSERVER -> "NCHAR(" + c.length() + ")";
-                        default -> "CHAR(" + c.length() + ")";
-                    };
-                }
-                yield switch (target) {
-                    case ORACLE -> "VARCHAR2(" + c.length() + " CHAR)";
-                    case SQLSERVER -> "NVARCHAR(" + c.length() + ")";
-                    default -> "VARCHAR(" + c.length() + ")";
-                };
-            }
-            case "FLOAT" -> DdlTypes.convertFloat(source, target, c);
-            case "DATE" ->
-                    source == DatabaseType.ORACLE
-                            ? switch (target) {
-                                case MYSQL -> "DATETIME(0)";
-                                case SQLSERVER -> "DATETIME2(0)";
-                                case POSTGRESQL -> "TIMESTAMP(0)";
-                                default -> "DATE";
-                            }
-                            : "DATE";
-            case "DATETIME" -> {
-                int scale = c.scale() == null ? 6 : c.scale();
-                if (scale > 6) throw new Rejected("TYPE_LOSSY", c.name());
-                yield switch (target) {
-                    case MYSQL -> "DATETIME(" + scale + ")";
-                    case SQLSERVER -> "DATETIME2(" + scale + ")";
-                    default -> "TIMESTAMP(" + scale + ")";
-                };
-            }
-            default -> throw new Rejected("TYPE_UNSUPPORTED", c.name());
-        };
     }
 
     private String qualified(DatabaseType type, String schema, String name) {

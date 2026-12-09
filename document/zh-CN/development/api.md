@@ -154,6 +154,10 @@ U1–U6 对字段 note 增加双列形式：OVERRIDE 可用 fieldLabel 和 field
 
 body 每次限定一个实际数据源，拒绝 allSources=true。sourceId 表示导出该源全部授权可见表/视图；objectIds 表示显式对象，可同时指定 sourceId 约束来源，所有对象必须同源且与 sourceId 一致。兼容仅 objectIds 的单源请求。format=XLSX/DOCX/PDF/DDL、locale=zh-CN/en 必填。XLSX/DOCX/PDF 的 includeSamples 允许缺省/false、拒绝 true；始终直接下载对应格式的一份文件，忽略 packageFiles 的打包偏好，超过 200 对象也不分包。DDL 需要 includeSamples=false、ddlMode=NATIVE/CONVERT，CONVERT 需要 targetType；NATIVE/CONVERT 的 targetSchema 均选填，缺省/null/空白表示对象名不带库名或模式前缀，非空去除首尾空白，不继承来源 Schema；文档拒绝 DDL 专属字段。DDL 直接返回一份 UTF-8 SQL，必要报告合并到文件头注释，不分包；preview.packaged=false，preview.ddl 返回生成计数、状态和对象级诊断，详见 [P5](p5.md)。历史跨源导出显示 INVALID 且不可下载，实际单源历史文件沿用原有下载校验。
 
+1.1.0 新增 `oracleCharacterMode`：仅 `format=DDL`、`ddlMode=CONVERT`、`targetType=ORACLE` 可指定 `STANDARD` 或 `UNICODE`，缺省为 STANDARD。STANDARD 使用数据库字符集的 CHAR/VARCHAR2/CLOB，来源国家字符类型仍保留 NCHAR/NVARCHAR2/NCLOB；UNICODE 使用国家字符集兼容映射。其它组合拒绝该字段。完整类型和容量限制见[DDL 字段类型映射](../guide/ddl-types.md)。
+
+DDL 报告保留 `issues` 明细，新增 `groups`：code、severity、message、sourceFamily、targetFamily、issues。同类风险汇总呈现，明细中的对象/字段以及 sourceType/targetType 不丢失；INFO 说明不计入 warningCount，警告数量仍按原始警告明细计算。旧报告缺少 groups 时前端兼容 issues 展示。
+
 ExportDTO 包含 id、format、locale、status、startedAt、finishedAt、expiresAt、errorCode、objectCount、filename、fileSizeBytes、ddl。ddl 为新 DDL 任务的生成报告，其它格式/旧任务为 null。fileSizeBytes 在当前策略成功文档，以及 SUCCESS/SUCCESS_WITH_WARNINGS/PARTIAL_SUCCESS 的新 SQL 任务中提供最终字节数；其余为 null。旧策略 PDF/DOCX 显示 INVALID 且不可下载。时间是服务器本地字符串，未完成 finishedAt=null。错误码为 EXPORT_INVALID、EXPORT_STALE、EXPORT_BUSY、EXPORT_FAILED、EXPORT_INTERRUPTED、EXPORT_NO_SQL；状态与范围见 [P5 说明](p5.md)。
 
 [字段中文名/备注双列及解析规则增量契约](ui-optimization.md)
@@ -186,3 +190,9 @@ POST/PUT `/api/admin/roles/{roleId}/grants/batch`：系统管理员+CSRF。请�
 
 
 审计分组参数 actionGroup：SECURITY、IDENTITY、SOURCE、COLLECTION、OUTPUT、OTHER；resultGroup：SUCCESS、ATTENTION、FAILED、OTHER。不传表示全部，未知分组返回 BAD_REQUEST，分组与原 action/result 条件取交集；target 匹配已保存的 targetName 或 sourceName。DTO 增加 targetKind（显示类型，旧事件可按稳定动作推导，不回填 targetType）和 resultGroup（显示分组）；原始名称、类型、编号和代码保持。具体界面与子孙分类语义见[六项收口](ui-refinement.md)。
+
+## 第二轮优化的兼容增量
+
+`GET /api/catalog/portal/sources/{sourceId}/objects/{resourceKey}` 按逻辑身份读取用户端对象；resourceKey 为 64 位小写十六进制摘要。复用按 ID 读取的登录、权限、隐藏对象与字段裁剪规则，错误返回 BAD_REQUEST、NOT_FOUND 或原授权错误；旧 `/api/catalog/portal/objects/{id}` 保留。
+
+对象字段新增 `displayType`，用于完整源类型展示，rawType、length、precision、scale 不变。`businessUpdatedAt` 保持 String/null，自正式 V2 起接受最多 128 个 UTF-16 单元的单行描述文本，不再校验日期格式。DDL issues 新增可选 sourceType/targetType；旧报告可以缺省。具体行为和升级边界见[第二轮产品优化](product-optimization-2.md)。

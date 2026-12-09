@@ -392,6 +392,11 @@ public class ExportService implements SourceExtension {
                 || r.objectIds() == null && r.sourceId() == null)
             throw new BusinessException(ErrorCode.EXPORT_INVALID);
         if (r.format().equals("DDL")) {
+            if (r.oracleCharacterMode() != null
+                    && (!"CONVERT".equals(r.ddlMode())
+                            || !"ORACLE".equals(r.targetType())
+                            || !Set.of("STANDARD", "UNICODE").contains(r.oracleCharacterMode())))
+                throw new BusinessException(ErrorCode.EXPORT_INVALID);
             if (Boolean.TRUE.equals(r.includeSamples())
                     || r.ddlMode() == null
                     || !Set.of("NATIVE", "CONVERT").contains(r.ddlMode())
@@ -404,7 +409,10 @@ public class ExportService implements SourceExtension {
                             && (r.targetSchema().strip().length() > 128
                                     || r.targetSchema().strip().chars().anyMatch(c -> c < 32)))
                 throw new BusinessException(ErrorCode.EXPORT_INVALID);
-        } else if (r.ddlMode() != null || r.targetType() != null || r.targetSchema() != null)
+        } else if (r.ddlMode() != null
+                || r.targetType() != null
+                || r.targetSchema() != null
+                || r.oracleCharacterMode() != null)
             throw new BusinessException(ErrorCode.EXPORT_INVALID);
     }
 

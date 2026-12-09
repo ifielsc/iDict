@@ -84,6 +84,7 @@ const draft = reactive({
   ddlMode: 'NATIVE',
   targetType: 'POSTGRESQL',
   targetSchema: '',
+  oracleCharacterMode: 'STANDARD',
 })
 const {
   selected,
@@ -226,7 +227,14 @@ const request = computed(() => ({
     ? {
         ddlMode: draft.ddlMode,
         targetSchema: draft.targetSchema.trim(),
-        ...(draft.ddlMode === 'CONVERT' ? { targetType: draft.targetType } : {}),
+        ...(draft.ddlMode === 'CONVERT'
+          ? {
+              targetType: draft.targetType,
+              ...(draft.targetType === 'ORACLE'
+                ? { oracleCharacterMode: draft.oracleCharacterMode }
+                : {}),
+            }
+          : {}),
       }
     : {}),
 }))
@@ -580,6 +588,31 @@ onBeforeUnmount(() => window.removeEventListener('idict:permissions-changed', re
                         maxlength="128"
                     /></NFormItem>
                   </div>
+                  <details
+                    v-if="draft.ddlMode === 'CONVERT' && draft.targetType === 'ORACLE'"
+                    class="export-oracle-options"
+                  >
+                    <summary>{{ t('export.oracleOptions') }}</summary>
+                    <NFormItem :label="t('export.oracleCharacters')">
+                      <NSelect
+                        v-model:value="draft.oracleCharacterMode"
+                        :aria-label="t('export.oracleCharacters')"
+                        :options="[
+                          { value: 'STANDARD', label: t('export.oracleStandard') },
+                          { value: 'UNICODE', label: t('export.oracleUnicode') },
+                        ]"
+                      />
+                    </NFormItem>
+                    <p>
+                      {{
+                        t(
+                          draft.oracleCharacterMode === 'UNICODE'
+                            ? 'export.oracleUnicodeHint'
+                            : 'export.oracleStandardHint',
+                        )
+                      }}
+                    </p>
+                  </details>
                 </template>
                 <div class="export-flags">
                   <NCheckbox

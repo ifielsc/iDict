@@ -23,7 +23,7 @@ try {
         New-Item -ItemType Directory -Path $control -Force | Out-Null
         Copy-Item -LiteralPath $wrapper -Destination $exe
         function Escape([string]$Value) { [Security.SecurityElement]::Escape($Value) }
-        $arguments = @(('-Dloader.path=' + ([uri](Join-Path $DataRoot 'drivers/')).AbsoluteUri), '-jar', (Join-Path $Bundle 'idict-starter-1.0.0.jar'),
+        $arguments = @(('-Dloader.path=' + ([uri](Join-Path $DataRoot 'drivers/')).AbsoluteUri), '-jar', (Join-Path $Bundle 'idict-starter-1.1.0.jar'),
             ('--spring.config.additional-location=' + ([uri](Join-Path $DataRoot 'config/application.yml')).AbsoluteUri + ',optional:' + ([uri](Join-Path $DataRoot 'secrets/bootstrap.properties')).AbsoluteUri),
             ('--logging.config=' + ([uri](Join-Path $Bundle 'support/logging.xml')).AbsoluteUri))
         $argsXml = ($arguments | ForEach-Object { '<argument>' + (Escape $_) + '</argument>' }) -join ''

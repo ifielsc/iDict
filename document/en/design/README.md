@@ -75,3 +75,5 @@ P1 also defines the single synchronization contract, cascading source deletion, 
 [Branding and sign-in](../development/branding-and-login.md)
 
 [1.0.0 consolidated acceptance and delivery](../development/p6.md)
+
+[Second product optimization: business time, navigation, recent visits, complete types and DDL](../development/product-optimization-2.md)

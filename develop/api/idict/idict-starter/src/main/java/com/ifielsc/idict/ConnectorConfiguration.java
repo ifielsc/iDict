@@ -15,6 +15,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ConnectorConfiguration {
     @Bean
+    com.ifielsc.idict.spi.ColumnTypeFormatter columnTypeFormatter() {
+        return new com.ifielsc.idict.connector.catalog.SourceTypeFormatter();
+    }
+
+    @Bean
     com.ifielsc.idict.spi.DdlExporter ddlExporter(
             com.ifielsc.idict.spi.query.ReadQueryPlanner planner) {
         return new com.ifielsc.idict.connector.ddl.StandardDdlExporter(planner);

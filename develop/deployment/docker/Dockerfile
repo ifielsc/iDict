@@ -14,7 +14,7 @@ RUN test -n "$LIBREOFFICE_VERSION" && apt-get update && \
     groupadd --gid 10001 idict && useradd --uid 10001 --gid idict --home-dir /var/lib/idict --no-create-home idict && \
     chown -R idict:idict /var/lib/idict
 WORKDIR /opt/idict
-COPY idict-starter-1.0.0.jar ./
+COPY idict-starter-1.1.0.jar ./
 COPY fonts/ /usr/local/share/fonts/idict/
 COPY licenses/ ./licenses/
 COPY entrypoint.sh ./

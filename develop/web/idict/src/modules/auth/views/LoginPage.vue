@@ -1,7 +1,8 @@
 <!-- Copyright (c) 2026 ifielsc; SPDX-License-Identifier: MIT -->
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { internalDestination } from '../../../shared/browser/login-location'
 import { useI18n } from 'vue-i18n'
 import { NButton, NConfigProvider, NForm, NFormItem, NInput } from 'naive-ui'
 import type { GlobalThemeOverrides } from 'naive-ui'
@@ -14,7 +15,8 @@ import './login.css'
 const { t } = useI18n()
 const auth = useAuth(),
   prefs = usePreferences(),
-  router = useRouter()
+  router = useRouter(),
+  route = useRoute()
 const name = ref(''),
   password = ref(''),
   busy = ref(false),
@@ -74,7 +76,9 @@ async function submit() {
     if (!auth.ready) await auth.initialize()
     await auth.login(name.value, password.value)
     if (auth.user) prefs.setLocale(auth.user.locale)
-    await router.replace(auth.user?.systemAdmin ? '/admin' : '/portal')
+    await router.replace(
+      internalDestination(route.query.redirect) || (auth.user?.systemAdmin ? '/admin' : '/portal'),
+    )
   } catch (e) {
     error.value = e
   } finally {

@@ -16,6 +16,7 @@ import com.ifielsc.idict.infra.entity.CategoryRow;
 import com.ifielsc.idict.infra.entity.MetaObjectRow;
 import com.ifielsc.idict.infra.mapper.CatalogMapper;
 import com.ifielsc.idict.infra.mapper.KnowledgeMapper;
+import com.ifielsc.idict.infra.mapper.MetadataMapper;
 
 import org.springframework.stereotype.Service;
 
@@ -37,18 +38,21 @@ public class PortalCatalogService {
     private final KnowledgeMapper knowledge;
     private final CatalogService catalog;
     private final ManagementTransactions transactions;
+    private final MetadataMapper metadata;
 
     public PortalCatalogService(
             CatalogMapper mapper,
             CatalogBatch batch,
             KnowledgeMapper knowledge,
             CatalogService catalog,
-            ManagementTransactions transactions) {
+            ManagementTransactions transactions,
+            MetadataMapper metadata) {
         this.mapper = mapper;
         this.batch = batch;
         this.knowledge = knowledge;
         this.catalog = catalog;
         this.transactions = transactions;
+        this.metadata = metadata;
     }
 
     private CatalogMapper.Query query(
@@ -252,6 +256,19 @@ public class PortalCatalogService {
                             || Boolean.FALSE.equals(detail.note().visibleToUsers()))
                         throw new BusinessException(ErrorCode.NOT_FOUND);
                     return detail;
+                });
+    }
+
+    public ObjectDetail resolve(long actor, long source, String key) {
+        if (key == null || !key.matches("[0-9a-f]{64}"))
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        return transactions.read(
+                () -> {
+                    var row = metadata.findResource(source, key);
+                    if (row == null) throw new BusinessException(ErrorCode.NOT_FOUND);
+                    // The same visibility, resource authorization and field redaction as ID
+                    // navigation.
+                    return detail(actor, row.id());
                 });
     }
 

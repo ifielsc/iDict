@@ -64,7 +64,7 @@ configureHttp({
   onExpired: () => {
     auth.clear()
     queryClient.clear()
-    void router.replace('/login')
+    void router.replace({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })
   },
 })
 watch(

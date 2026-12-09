@@ -17,6 +17,8 @@ For example, `2026-11-06 09:30:00` displays the same digits in both languages re
 
 Administrators or explicit rules provide business update time. Synchronization, manual edits and sample collection update their own timestamps. A structure synchronization timestamp must not claim to be the source table's latest data update time.
 
+Business update time is manually maintained descriptive text, limited to 128 UTF-16 units with no line breaks or control characters. Trim surrounding whitespace and display an absent value as blank. It is not time-sorted or zone-converted; synchronization, sampling and annotation edit timestamps still follow this time contract.
+
 ## Language contract
 
 UI locales are `zh-CN` and `en`, defaulting to `zh-CN`. Save user preferences; unauthenticated users may use local preferences, falling back to Chinese. Switching preserves drafts, focus, selections and query state. Both entry points share message resources.

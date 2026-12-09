@@ -17,6 +17,8 @@ public interface MetadataMapper {
 
     MetaObjectRow find(long id);
 
+    MetaObjectRow findResource(@Param("source") long source, @Param("key") String key);
+
     List<MetaObjectRow> byIds(@Param("ids") List<Long> ids);
 
     long count(

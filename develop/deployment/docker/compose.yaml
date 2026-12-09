@@ -3,7 +3,7 @@
 name: idict
 services:
   idict:
-    image: ${IDICT_IMAGE:-idict:1.0.0}
+    image: ${IDICT_IMAGE:-idict:1.1.0}
     pull_policy: never
     platform: linux/amd64
     restart: unless-stopped

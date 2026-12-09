@@ -110,14 +110,18 @@ public final class MySqlMetadataReader implements MetadataReader {
                                 + " AS precision_value,numeric_scale AS scale,is_nullable AS"
                                 + " nullable,column_default AS default_expr,extra AS"
                                 + " identity_expr,column_comment AS"
-                                + " comment,generation_expression,character_set_name,collation_name"
+                                + " comment,generation_expression,character_set_name,collation_name,datetime_precision"
                                 + " FROM information_schema.columns WHERE table_schema=? AND"
                                 + " table_name=? ORDER BY ordinal_position",
                             schema,
                             name)) {
                 Map<String, String> properties = new java.util.LinkedHashMap<>();
                 for (String key :
-                        List.of("generation_expression", "character_set_name", "collation_name"))
+                        List.of(
+                                "generation_expression",
+                                "character_set_name",
+                                "collation_name",
+                                "datetime_precision"))
                     if (c.s(key) != null) properties.put(key, c.s(key));
                 object.columns.add(
                         new MetadataSnapshot.Column(

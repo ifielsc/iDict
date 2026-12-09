@@ -47,7 +47,7 @@ file_uri() {
   done
 }
 launch_arguments() {
-  arguments=("-Didict.native.home=$data_home" "-Dloader.path=$(file_uri "$data_home/drivers/")" -jar "$bundle/idict-starter-1.0.0.jar"
+  arguments=("-Didict.native.home=$data_home" "-Dloader.path=$(file_uri "$data_home/drivers/")" -jar "$bundle/idict-starter-1.1.0.jar"
     "--spring.config.additional-location=$(file_uri "$data_home/config/application.yml"),optional:$(file_uri "$data_home/secrets/bootstrap.properties")"
     "--logging.config=$(file_uri "$bundle/support/logging.xml")" "--idict.launch-id=${session:-service}")
 }

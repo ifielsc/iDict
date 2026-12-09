@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Verify installer manifests, archive parity, scripts and document provenance."""
 import argparse
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +11,9 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from idict_version import product_version
+VERSION = product_version(ROOT)
 
 
 def digest(stream):
@@ -25,12 +29,12 @@ def main():
     assert re.fullmatch(r'[0-9a-f]{40}', args.source_commit)
     checks = []
     for kind in ('native', 'docker'):
-        name = 'idict-1.0.0-' + kind
+        name = f'idict-{VERSION}-' + kind
         with zipfile.ZipFile(args.root / (name + '.zip')) as archive:
             entries = {p.filename[len(name) + 1:]: p for p in archive.infolist()}
             assert all(p.filename.startswith(name + '/') and '..' not in Path(p.filename).parts for p in entries.values())
             manifest = json.loads(archive.read(name + '/MANIFEST.json'))
-            assert manifest['version'] == '1.0.0' and manifest['sourceCommit'] == args.source_commit
+            assert manifest['version'] == f'{VERSION}' and manifest['sourceCommit'] == args.source_commit
             expected = {row['path']: row for row in manifest['files']}
             assert set(entries) == set(expected) | {'MANIFEST.json'}
             hashes = {}
@@ -43,12 +47,12 @@ def main():
                     assert (entry.external_attr >> 16) & 0o111 and b'\r' not in archive.read(entry), path
                 if path.endswith('.ps1'):
                     assert archive.read(entry).startswith(b'\xef\xbb\xbf'), path
-            assert hashes['idict-starter-1.0.0.jar'] == manifest['applicationSha256']
+            assert hashes[f'idict-starter-{VERSION}.jar'] == manifest['applicationSha256']
             for doc in manifest['documents']:
                 with (ROOT / doc['source']).open('rb') as stream: assert digest(stream) == doc['sourceSha256']
                 assert hashes[doc['path']] == doc['sha256']
             if kind == 'native': assert 'support/winsw.exe' in hashes and 'licenses/WinSW-LICENSE.txt' in hashes
-            if args.require_image and kind == 'docker': assert 'images/idict-1.0.0-linux-amd64.tar' in hashes
+            if args.require_image and kind == 'docker': assert f'images/idict-{VERSION}-linux-amd64.tar' in hashes
         with tarfile.open(args.root / (name + '.tar.gz'), 'r:gz') as archive:
             actual = {}
             for entry in archive:
@@ -64,7 +68,7 @@ def main():
         expected, name = line.split('  ', 1)
         assert Path(name).name == name
         with (args.root / name).open('rb') as stream: assert digest(stream) == expected, name
-    print(json.dumps({'status': 'PASS', 'version': '1.0.0', 'checks': checks}, indent=2))
+    print(json.dumps({'status': 'PASS', 'version': f'{VERSION}', 'checks': checks}, indent=2))
 
 
 if __name__ == '__main__':

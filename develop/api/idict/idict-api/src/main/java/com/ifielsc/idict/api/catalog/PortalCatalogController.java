@@ -72,4 +72,11 @@ public class PortalCatalogController {
     public ApiResponse<ObjectDetail> detail(@PathVariable String id, HttpServletRequest request) {
         return ApiResponse.success(portal.detail(sessions.actor(request), Validation.id(id)));
     }
+
+    @GetMapping("/api/catalog/portal/sources/{sourceId}/objects/{key}")
+    public ApiResponse<ObjectDetail> resolve(
+            @PathVariable String sourceId, @PathVariable String key, HttpServletRequest request) {
+        return ApiResponse.success(
+                portal.resolve(sessions.actor(request), Validation.id(sourceId), key));
+    }
 }

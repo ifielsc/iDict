@@ -38,7 +38,7 @@ Base object types are TABLE, VIEW, TRIGGER, FUNCTION and PROCEDURE. Adapter capa
 
 | Logical table | Key fields | Constraints and relationships |
 | --- | --- | --- |
-| ifd_object_note | source_id, resource_key, comment_mode, comment_override, description, update_frequency, business_updated_at | Unique source_id + resource_key; controlled rich text/Markdown description |
+| ifd_object_note | source_id, resource_key, comment_mode, comment_override, description, update_frequency, business_updated_at | Unique source_id + resource_key; controlled rich text/Markdown description; business_updated_at is nullable 128-character text from release V2 |
 | ifd_column_note | source_id, resource_key, column_key, comment_mode, comment_override, description | Unique source_id + column_key |
 | ifd_attachment | source_id, owner_resource_key, storage_key, mime_type, size, original_name | Runtime-directory files; authorize downloads by owner without public physical paths |
 | ifd_category | source_id, parent_id, name, sort_order | At most four levels, no cycles or cross-source parent relationships |

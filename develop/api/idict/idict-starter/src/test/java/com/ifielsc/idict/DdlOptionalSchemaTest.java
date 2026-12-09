@@ -30,6 +30,75 @@ class DdlOptionalSchemaTest {
 
     @ParameterizedTest
     @EnumSource(DatabaseType.class)
+    void legacyPostgresNotNullSnapshotsRemainExportableWithoutResynchronization(
+            DatabaseType target) {
+        var column = fixture.column("campus_id", "bigint", "INTEGER", null, null, Map.of());
+        try (var planner = new SqlReadPlanner()) {
+            for (String expression : List.of("NOT NULL campus_id", "NOT NULL \"campus_id\"")) {
+                var legacy =
+                        new MetadataSnapshot.Constraint(
+                                "campus_id_not_null",
+                                "OTHER",
+                                expression,
+                                null,
+                                null,
+                                null,
+                                List.of(
+                                        new MetadataSnapshot.ConstraintColumn(
+                                                1, "campus_id", null)));
+                var input =
+                        fixture.table(
+                                DatabaseType.POSTGRESQL,
+                                "campus",
+                                List.of(column),
+                                List.of(legacy),
+                                List.of());
+                var output =
+                        new StandardDdlExporter(planner)
+                                .export(List.of(input), target, "", false)
+                                .getFirst();
+                assertThat(output.sql()).isNotNull().contains("NOT NULL");
+                assertThat(output.issues())
+                        .extracting(DdlExporter.Issue::code)
+                        .contains("NOT_NULL_NAME_OMITTED");
+            }
+            for (String expression :
+                    List.of(
+                            "NOT NULL other_column",
+                            "NOT NULL campus_id; SELECT 1",
+                            "CHECK (campus_id > 0)")) {
+                var unknown =
+                        new MetadataSnapshot.Constraint(
+                                "unknown",
+                                "OTHER",
+                                expression,
+                                null,
+                                null,
+                                null,
+                                List.of(
+                                        new MetadataSnapshot.ConstraintColumn(
+                                                1, "campus_id", null)));
+                var input =
+                        fixture.table(
+                                DatabaseType.POSTGRESQL,
+                                "campus",
+                                List.of(column),
+                                List.of(unknown),
+                                List.of());
+                var output =
+                        new StandardDdlExporter(planner)
+                                .export(List.of(input), target, "", false)
+                                .getFirst();
+                assertThat(output.sql()).isNull();
+                assertThat(output.issues())
+                        .extracting(DdlExporter.Issue::code)
+                        .contains("CONSTRAINT_UNSUPPORTED");
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(DatabaseType.class)
     void postgresNamedNotNullPreservesEnforcementWithoutDuplicatingConstraintNames(
             DatabaseType target) {
         var column = fixture.column("id", "bigint", "INTEGER", null, null, Map.of());
@@ -311,7 +380,8 @@ class DdlOptionalSchemaTest {
         for (String locale : List.of("zh-CN", "en")) {
             var report = DdlSql.report(outputs, Map.of(), locale);
             assertThat(report.exportedCount()).isEqualTo(108);
-            assertThat(report.warningCount()).isEqualTo(1);
+            assertThat(report.warningCount()).isZero();
+            assertThat(report.issues().getFirst().severity()).isEqualTo("INFO");
             assertThat(report.issues()).hasSize(1);
             assertThat(report.issues().getFirst().object()).isNull();
             String sql =

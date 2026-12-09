@@ -170,9 +170,9 @@ public final class OracleMetadataReader implements MetadataReader {
         for (var c :
                 sql.query(
                         "SELECT c.column_name AS name,c.column_id AS ordinal,c.data_type AS"
-                            + " raw_type,c.data_length AS \"length\",c.data_precision AS"
-                            + " \"precision\",c.data_scale AS \"scale\",c.nullable,c.data_default"
-                            + " AS default_expr,"
+                                + " raw_type,c.data_type_owner AS type_owner,c.data_length AS"
+                                + " \"length\",c.data_precision AS \"precision\",c.data_scale AS"
+                                + " \"scale\",c.nullable,c.data_default AS default_expr,"
                                 // 11g has virtual columns but no identity-column catalog
                                 // attributes.
                                 + (identityColumns
@@ -188,6 +188,8 @@ public final class OracleMetadataReader implements MetadataReader {
                         schema,
                         name)) {
             Map<String, String> props = new LinkedHashMap<>();
+            if (c.s("type_owner") != null && !c.s("type_owner").isBlank())
+                props.put("is_user_defined", "true");
             for (String key : List.of("virtual_column", "char_used", "char_length"))
                 if (c.s(key) != null) props.put(key, c.s(key));
             String identity = c.s("identity_column");

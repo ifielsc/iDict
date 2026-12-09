@@ -18,7 +18,7 @@ import java.util.Map;
 
 class DdlContractTest {
     @Test
-    void mysqlTextTypesMapOnlyWhenTargetCapacityIsSufficient() {
+    void mysqlTextTypesMapWithExplicitTargetCapacityReview() {
         try (var planner = new SqlReadPlanner()) {
             var exporter = new StandardDdlExporter(planner);
             for (String raw : List.of("tinytext", "text", "mediumtext", "longtext")) {
@@ -35,8 +35,15 @@ class DdlContractTest {
                         .contains(raw.toUpperCase(java.util.Locale.ROOT));
                 var converted =
                         exporter.export(input, DatabaseType.POSTGRESQL, "demo", false).getFirst();
-                if (raw.equals("longtext")) assertThat(converted.sql()).isNull();
-                else assertThat(converted.sql()).contains("TEXT");
+                assertThat(converted.sql()).contains("TEXT");
+                if (raw.equals("longtext"))
+                    assertThat(converted.issues())
+                            .extracting(DdlExporter.Issue::code)
+                            .contains("TYPE_CAPACITY_REVIEW");
+                else
+                    assertThat(converted.issues())
+                            .extracting(DdlExporter.Issue::code)
+                            .doesNotContain("TYPE_CAPACITY_REVIEW");
             }
             assertThat(
                             exporter.export(
@@ -196,17 +203,31 @@ class DdlContractTest {
     }
 
     @Test
-    void lossyAndUnknownTypesFailWithExplicitReports() {
+    void unreliableAndUnknownTypesFailWithExplicitReports() {
         for (var object :
                 List.of(
-                        table("numeric(60,3)", "DECIMAL", 60, 3, null),
-                        table("bigint unsigned", "INTEGER", 20, 0, null),
-                        table("jsonb", "JSON", null, null, null))) {
+                        table("numeric(1000,400)", "DECIMAL", 1000, 400, null),
+                        table("integer[]", "UNKNOWN", null, null, null),
+                        table("geometry", "UNKNOWN", null, null, null))) {
             var result = convert(object);
             assertThat(result.sql()).isNull();
             assertThat(result.issues()).hasSize(1);
             assertThat(result.issues().getFirst().code()).startsWith("TYPE_");
         }
+    }
+
+    @Test
+    void compatibleConversionsKeepColumnsAndExplainChangedRepresentation() {
+        var numeric = convert(table("numeric(60,3)", "DECIMAL", 60, 3, null));
+        assertThat(numeric.sql()).contains("[amount] FLOAT(53)");
+        assertThat(numeric.issues())
+                .extracting(DdlExporter.Issue::code)
+                .contains("TYPE_APPROXIMATE");
+        var json = convert(table("jsonb", "JSON", null, null, null));
+        assertThat(json.sql()).contains("[amount] NVARCHAR(MAX)");
+        assertThat(json.issues())
+                .extracting(DdlExporter.Issue::code)
+                .contains("TYPE_STORAGE_CHANGED");
     }
 
     @Test

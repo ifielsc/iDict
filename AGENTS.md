@@ -4,7 +4,7 @@ Read `document/standards/README.md` and `document/zh-CN/design/README.md` before
 
 P0 defines behavior and acceptance criteria. Do not label planned application behavior or database compatibility as tested. P1 creates the application scaffold; P2 through P6 implement and verify the remaining requirements.
 
-Use Java 21, package `com.ifielsc.idict`, Maven groupId `com.ifielsc`, and product version `1.0.0`. Keep the nine-module dependency direction in the architecture document. Keep business logic out of controllers and database-specific SQL inside adapters or platform persistence.
+Use Java 21, package `com.ifielsc.idict`, Maven groupId `com.ifielsc`, and product version `1.1.0`. Keep the nine-module dependency direction in the architecture document. Keep business logic out of controllers and database-specific SQL inside adapters or platform persistence.
 
 The application is permanently single-instance. Source connections are read-only and must never fall back to the platform connection. Use server local date-time for platform records and scheduling, without UTC conversion or per-user/per-schedule zones. Keep only current metadata and samples. Synchronization is incremental only; a first import uses the same operation. A complete rebuild requires deletion of the whole data source and its associated records, followed by a new data source. Do not introduce full-sync flags, clear-before-sync parameters or a separate metadata-reset endpoint.
 

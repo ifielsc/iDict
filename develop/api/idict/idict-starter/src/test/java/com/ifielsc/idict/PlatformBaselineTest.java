@@ -28,8 +28,8 @@ class PlatformBaselineTest {
     @Test
     void installsOnlyCurrentSchemaAndSafeSeeds() throws Exception {
         var flyway = fresh("baseline.db");
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
         try (var c = flyway.getConfiguration().getDataSource().getConnection();
                 var s = c.createStatement()) {
             try (var rows =
@@ -110,6 +110,52 @@ class PlatformBaselineTest {
         var before = snapshot(flyway);
         ReleaseMigrations.migrate(flyway);
         assertThat(snapshot(flyway)).isEqualTo(before);
+    }
+
+    @Test
+    void upgradesV1BusinessTimeWithoutChangingNotesAndAcceptsFreeText() throws Exception {
+        var flyway = fresh("business-time-v1.db");
+        Flyway.configure().configuration(flyway.getConfiguration()).target("1").load().migrate();
+        try (var c = flyway.getConfiguration().getDataSource().getConnection();
+                var s = c.createStatement()) {
+            s.execute(
+                    "INSERT INTO"
+                        + " ifd_datasource(id,name,enabled,schema_name,row_revision,content_revision,created_at,updated_at)"
+                        + " VALUES(1,'campus',1,'campus',1,1,'2026-12-07 10:00:00','2026-12-07"
+                        + " 10:00:00')");
+            s.execute(
+                    "INSERT INTO"
+                        + " ifd_object_note(id,source_id,resource_key,comment_mode,description,business_updated_at,row_revision,created_at,updated_at)"
+                        + " VALUES(1,1,'room','INHERIT','校园资料','2026-11-06 10:20:30',7,'2026-12-07"
+                        + " 10:00:00','2026-12-07 10:00:00')");
+            s.execute(
+                    "INSERT INTO"
+                        + " ifd_object_note(id,source_id,resource_key,comment_mode,row_revision,created_at,updated_at)"
+                        + " VALUES(2,1,'building','INHERIT',3,'2026-12-07 10:00:00','2026-12-07"
+                        + " 10:00:00')");
+        }
+        ReleaseMigrations.migrate(flyway);
+        try (var c = flyway.getConfiguration().getDataSource().getConnection();
+                var s = c.createStatement()) {
+            try (var rows =
+                    s.executeQuery(
+                            "SELECT business_updated_at,description,row_revision FROM"
+                                    + " ifd_object_note WHERE id=1")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString(1)).isEqualTo("2026-11-06 10:20:30");
+                assertThat(rows.getString(2)).isEqualTo("校园资料");
+                assertThat(rows.getInt(3)).isEqualTo(7);
+            }
+            try (var rows =
+                    s.executeQuery("SELECT business_updated_at FROM ifd_object_note WHERE id=2")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString(1)).isNull();
+            }
+            s.executeUpdate(
+                    "UPDATE ifd_object_note SET business_updated_at='截至昨日 / through yesterday'"
+                            + " WHERE id=1");
+        }
+        assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
 
     @Test

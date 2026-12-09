@@ -1,6 +1,6 @@
 # iDict
 
-[简体中文](README.md) · [Website](https://idict.ifielsc.com) · [Download 1.0.0](https://github.com/ifielsc/iDict/releases/tag/v1.0.0)
+[简体中文](README.md) · [Website](https://idict.ifielsc.com) · [Download 1.1.0](https://github.com/ifielsc/iDict/releases/tag/v1.1.0)
 
 iDict is a lightweight, single-instance data dictionary with Chinese/English and light/dark themes. Read-only connections to MySQL, PostgreSQL, Oracle and SQL Server collect current tables, views, columns and definitions incrementally. Categories, parsed comments and maintained documentation provide context for authorized search, samples, controlled queries and exports.
 
@@ -8,18 +8,18 @@ iDict is a lightweight, single-instance data dictionary with Chinese/English and
 
 | Environment | Package | Requirements |
 | --- | --- | --- |
-| Windows | [Native ZIP](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-native.zip) | Java 21; includes WinSW service controls |
-| Linux | [Native TAR.GZ](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-native.tar.gz) | Java 21, Bash, coreutils and util-linux; systemd supported |
-| Docker | [Docker ZIP](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-docker.zip) / [TAR.GZ](https://github.com/ifielsc/iDict/releases/download/v1.0.0/idict-1.0.0-docker.tar.gz) | Linux/amd64 Docker Engine and Compose; offline image included |
+| Windows | [Native ZIP](https://github.com/ifielsc/iDict/releases/download/v1.1.0/idict-1.1.0-native.zip) | Java 21; includes WinSW service controls |
+| Linux | [Native TAR.GZ](https://github.com/ifielsc/iDict/releases/download/v1.1.0/idict-1.1.0-native.tar.gz) | Java 21, Bash, coreutils and util-linux; systemd supported |
+| Docker | [Docker ZIP](https://github.com/ifielsc/iDict/releases/download/v1.1.0/idict-1.1.0-docker.zip) / [TAR.GZ](https://github.com/ifielsc/iDict/releases/download/v1.1.0/idict-1.1.0-docker.tar.gz) | Linux/amd64 Docker Engine and Compose; offline image included |
 
-Windows and Linux share the same Native contents in two archive formats. Verify [SHA256SUMS.txt](https://github.com/ifielsc/iDict/releases/download/v1.0.0/SHA256SUMS.txt) before extraction, then follow [installation and operation](document/en/deployment/README.md). Native Word export requires separately configured LibreOffice; Docker includes its runtime. Obtain MySQL/Oracle drivers separately and place them in the independent data home's `drivers/` directory.
+Windows and Linux share the same Native contents in two archive formats. Verify [SHA256SUMS.txt](https://github.com/ifielsc/iDict/releases/download/v1.1.0/SHA256SUMS.txt) before extraction, then follow [installation and operation](document/en/deployment/README.md). Native Word export requires separately configured LibreOffice; Docker includes its runtime. Obtain MySQL/Oracle drivers separately and place them in the independent data home's `drivers/` directory.
 
 One JAR includes the frontend, with SQLite by default. Run `configure` to create independent configuration and a random administrator password, then `start`. Management uses `/admin` and reading uses `/portal`. Follow the installation manual for complete steps, system services and backups.
 
 ## Usage and boundaries
 
 - [User guide](document/en/guide/README.md): connections, categories, notes, authorization, samples, queries and exports.
-- [1.0.0 release notes](document/en/releases.md): packages, license materials and version boundaries.
+- [1.1.0 release notes](document/en/releases.md): packages, license materials and version boundaries.
 - [Compatibility and verification](document/en/development/p6.md): five platforms, four sources and exact tested versions.
 
 Platform storage supports SQLite, MySQL, PostgreSQL, Oracle and SQL Server. Sources exclude SQLite. MySQL 8+, PostgreSQL 12+, Oracle 11g+ and SQL Server 2016+ are support baselines; consult the verification record for actual tested versions.
@@ -40,4 +40,4 @@ Runtime configuration, connection keys, databases, attachments and verification 
 
 ## License
 
-Original content uses the [MIT License](LICENSE), Copyright (c) 2026 ifielsc. Dependencies retain their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [dependency inventory](document/reference/dependencies-1.0.0.json). Release assets include applicable third-party source and build materials.
+Original content uses the [MIT License](LICENSE), Copyright (c) 2026 ifielsc. Dependencies retain their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [dependency inventory](document/reference/dependencies-1.1.0.json). Release assets include applicable third-party source and build materials.

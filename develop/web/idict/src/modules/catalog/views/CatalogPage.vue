@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, h, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useRoute, useRouter } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import {
@@ -16,7 +17,7 @@ import {
   NTabPane,
   type DataTableColumns,
 } from 'naive-ui'
-import { api, type Page } from '../../../shared/api/http'
+import { api, ApiError, type Page } from '../../../shared/api/http'
 import { useAuth } from '../../auth/public/session'
 import AppIcon from '../../../shared/ui/AppIcon.vue'
 import BackLink from '../../../shared/ui/BackLink.vue'
@@ -46,11 +47,21 @@ import AttachmentGallery from './AttachmentGallery.vue'
 import SamplePanel from './SamplePanel.vue'
 import QueryPanel from './QueryPanel.vue'
 import ExportPanel from './ExportPanel.vue'
+import RecentVisits from './RecentVisits.vue'
+import {
+  portalLocation,
+  portalQuery,
+  portalObjectPath,
+  type PortalLocation,
+} from '../model/portal-navigation'
 
 const { t, locale } = useI18n(),
   auth = useAuth(),
   queryClient = useQueryClient()
 const state = usePortalState()
+const route = useRoute(),
+  router = useRouter()
+const selectedKey = ref<string | null>(null)
 const { sourceId, selectedId, categoryId, search, keywords, scope, target, page, pageSize, tab } =
   storeToRefs(state)
 watch(
@@ -68,18 +79,6 @@ const sources = useQuery({
   queryFn: () => api<CatalogSource[]>('/catalog/portal/sources'),
   enabled: computed(() => !!auth.user),
 })
-watch(
-  () => sources.data.value,
-  (values) => {
-    if (values && !values.some((s) => s.id === sourceId.value)) {
-      sourceId.value = values[0]?.id || ''
-      selectedId.value = null
-      categoryId.value = null
-      page.value = 1
-    }
-  },
-  { immediate: true },
-)
 const source = computed(() => sources.data.value?.find((s) => s.id === sourceId.value))
 const sourceOptions = computed(() =>
   (sources.data.value || []).map((s) => ({ value: s.id, label: s.name })),
@@ -118,15 +117,23 @@ const objects = useQuery({
     () =>
       !!auth.user &&
       (!!sourceId.value || (!!keywords.value && scope.value === 'all')) &&
-      !selectedId.value,
+      !selectedKey.value,
   ),
 })
 const detail = useQuery({
-  queryKey: computed(() => ['portal', 'object', selectedId.value]),
-  queryFn: () => api<ObjectDetail>('/catalog/portal/objects/' + selectedId.value),
-  enabled: computed(() => !!selectedId.value && !!auth.user),
+  queryKey: computed(() => ['portal', 'object', auth.user?.id, sourceId.value, selectedKey.value]),
+  queryFn: () =>
+    api<ObjectDetail>(portalObjectPath(sourceId.value, selectedKey.value || 'invalid')),
+  enabled: computed(() => !!selectedKey.value && !!auth.user),
+  retry: false,
+  staleTime: 0,
 })
-const object = computed(() => (!detail.error.value ? detail.data.value : undefined))
+const object = computed(() =>
+  !detail.isFetching.value && !detail.error.value ? detail.data.value : undefined,
+)
+const unavailableObject = computed(
+  () => detail.error.value instanceof ApiError && [403, 404].includes(detail.error.value.status),
+)
 const detailSource = computed(() =>
   sources.data.value?.find((s) => s.id === object.value?.summary.sourceId),
 )
@@ -311,60 +318,124 @@ function resizeKey(event: KeyboardEvent) {
 }
 const listElement = ref<HTMLElement | null>(null),
   fieldsElement = ref<HTMLElement | null>(null)
-let backState: { source: string; category: string | null; scroll: number } | null = null
+function changeLocation(
+  patch: Partial<PortalLocation>,
+  replace = false,
+  navigationState?: Record<string, string | number>,
+) {
+  const query = portalQuery({ ...portalLocation(route.query), ...patch })
+  const location = {
+    path: '/portal',
+    query,
+    ...(navigationState ? { state: navigationState } : {}),
+  }
+  return replace ? router.replace(location) : router.push(location)
+}
+function listScroll() {
+  return listElement.value?.querySelector('.n-scrollbar-container')?.scrollTop || 0
+}
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.path !== '/portal') return
+    const next = portalLocation(route.query)
+    const changedObject = next.sourceId !== sourceId.value || next.objectKey !== selectedKey.value
+    sourceId.value = next.sourceId
+    selectedKey.value = next.objectKey
+    if (changedObject) selectedId.value = null
+    categoryId.value = next.categoryId
+    search.value = keywords.value = next.keywords
+    scope.value = next.scope
+    target.value = next.target
+    page.value = next.page
+    pageSize.value = next.pageSize
+    tab.value = next.tab
+    read.value = null
+    drawer.value = null
+    queryContext.value = null
+    exportObject.value = undefined
+  },
+  { immediate: true },
+)
+watch(
+  () => object.value,
+  (value) => {
+    selectedId.value = value?.summary.id || null
+  },
+)
+watch(
+  [() => sources.data.value, sourceId, selectedKey],
+  ([values, selectedSource, selectedObject]) => {
+    if (values?.length && !selectedSource && !selectedObject)
+      void changeLocation({ sourceId: values[0]!.id }, true)
+  },
+  { immediate: true },
+)
+watch(
+  () => objects.data.value,
+  async () => {
+    if (selectedKey.value) return
+    await nextTick()
+    const scroller = listElement.value?.querySelector('.n-scrollbar-container')
+    if (scroller) scroller.scrollTop = Number(window.history.state?.portalScroll) || 0
+  },
+)
 async function chooseObject(entry: PortalObject) {
+  if (entry.summary.resourceKey === selectedKey.value && entry.summary.sourceId === sourceId.value)
+    return
   if (!(await closeAction())) return
-  if (!selectedId.value)
-    backState = {
-      source: sourceId.value,
-      category: categoryId.value,
-      scroll: listElement.value?.querySelector('.n-scrollbar-container')?.scrollTop || 0,
-    }
-  sourceId.value = entry.summary.sourceId
-  selectedId.value = entry.summary.id
-  tab.value = 'basic'
-  read.value = null
+  const portalList = selectedKey.value ? window.history.state?.portalList : route.fullPath
+  const portalListScroll = selectedKey.value ? window.history.state?.portalListScroll : listScroll()
+  if (!selectedKey.value)
+    window.history.replaceState({ ...window.history.state, portalScroll: listScroll() }, '')
+  await changeLocation(
+    { sourceId: entry.summary.sourceId, objectKey: entry.summary.resourceKey, tab: 'basic' },
+    false,
+    {
+      portalList: typeof portalList === 'string' ? portalList : '/portal',
+      portalListScroll: Number(portalListScroll) || 0,
+    },
+  )
   if (narrow.value) directoryOpen.value = false
 }
 async function backToList() {
   if (!(await closeAction())) return
-  selectedId.value = null
-  read.value = null
-  if (backState) {
-    sourceId.value = backState.source
-    categoryId.value = backState.category
-  }
-  await nextTick()
-  const scroller = listElement.value?.querySelector('.n-scrollbar-container')
-  if (scroller) scroller.scrollTop = backState?.scroll || 0
+  const origin = window.history.state?.portalList
+  const resolved =
+    typeof origin === 'string' && /^\/portal(?:\?|$)/.test(origin) ? router.resolve(origin) : null
+  await router.push({
+    path: '/portal',
+    query: resolved?.query || portalQuery({ ...portalLocation(route.query), objectKey: null }),
+    state: { portalScroll: Number(window.history.state?.portalListScroll) || 0 },
+  })
 }
 async function chooseSource(id: string) {
   if (!(await closeAction())) return
-  sourceId.value = id
-  selectedId.value = null
-  categoryId.value = null
-  page.value = 1
-  keywords.value = ''
-  search.value = ''
-  read.value = null
-  backState = null
+  await changeLocation({
+    sourceId: id,
+    objectKey: null,
+    categoryId: null,
+    page: 1,
+    keywords: '',
+    tab: 'basic',
+  })
 }
 async function chooseCategory(id: string | null) {
   if (!(await closeAction())) return
-  categoryId.value = id
-  selectedId.value = null
-  keywords.value = ''
-  search.value = ''
-  page.value = 1
+  await changeLocation({ categoryId: id, objectKey: null, keywords: '', page: 1, tab: 'basic' })
   if (narrow.value) directoryOpen.value = false
 }
 async function submitSearch() {
   if (!(await closeAction())) return
-  keywords.value = search.value.trim()
-  page.value = 1
-  selectedId.value = null
-  categoryId.value = null
-  read.value = null
+  await changeLocation({
+    keywords: search.value.trim(),
+    scope: scope.value,
+    target: target.value,
+    page: 1,
+    objectKey: null,
+    categoryId: null,
+    tab: 'basic',
+  })
   if (narrow.value) directoryOpen.value = false
 }
 async function clearSearch() {
@@ -422,8 +493,7 @@ const columns = computed<DataTableColumns<PortalObject>>(() => [
 const fieldHighlight = computed(() => (target.value === 'OBJECT' ? '' : keywords.value))
 watch(search, (value) => {
   if (!value.trim() && keywords.value) {
-    keywords.value = ''
-    page.value = 1
+    void changeLocation({ keywords: '', page: 1 }, true)
   }
 })
 const fieldColumns = computed<DataTableColumns<Column>>(() => [
@@ -484,7 +554,8 @@ const fieldMatch = (column: Column) =>
   target.value !== 'OBJECT' &&
   matchesField(column.name, object.value?.columnNotes[column.name], keywords.value)
 watch([() => object.value, tab], async () => {
-  if (tab.value === 'sample' && !sampleAllowed.value) tab.value = 'basic'
+  if (object.value && tab.value === 'sample' && !sampleAllowed.value)
+    void changeLocation({ tab: 'basic' }, true)
   if (!object.value || tab.value !== 'basic' || target.value === 'OBJECT' || !keywords.value) return
   await nextTick()
   fieldsElement.value?.querySelector('.portal-field-match')?.scrollIntoView({ block: 'nearest' })
@@ -496,6 +567,7 @@ function revoke() {
   queryContext.value = null
   exportObject.value = undefined
   queryClient.removeQueries({ queryKey: ['portal'] })
+  void changeLocation({ sourceId: '', objectKey: null, categoryId: null, page: 1 }, true)
   void sources.refetch()
 }
 window.addEventListener('idict:permissions-changed', revoke)
@@ -540,6 +612,14 @@ onBeforeUnmount(() => {
         ><AppIcon name="search"
       /></NButton>
     </form>
+    <RecentVisits
+      :current="object"
+      :sources="sources.data.value || []"
+      :object-key="selectedKey"
+      :source-id="sourceId"
+      :unavailable="unavailableObject"
+      @select="chooseObject"
+    />
   </Teleport>
   <section
     class="portal-reader"
@@ -599,7 +679,7 @@ onBeforeUnmount(() => {
     />
     <main class="portal-content">
       <NButton
-        v-if="(narrow || !directoryOpen) && selectedId && !object"
+        v-if="(narrow || !directoryOpen) && selectedKey && !object"
         ref="directoryButton"
         class="portal-directory-toggle"
         quaternary
@@ -617,7 +697,7 @@ onBeforeUnmount(() => {
         class="portal-empty"
         :description="t('portal.noSources')"
       />
-      <template v-else-if="!selectedId">
+      <template v-else-if="!selectedKey">
         <div class="portal-results-heading">
           <NButton
             v-if="narrow || !directoryOpen"
@@ -679,10 +759,12 @@ onBeforeUnmount(() => {
           </ViewportTable>
         </div>
         <ListPagination
-          v-model:page="page"
-          v-model:page-size="pageSize"
+          :page="page"
+          :page-size="pageSize"
           :total="objects.data.value?.total || 0"
           size-picker
+          @update:page="(value: number) => changeLocation({ page: value })"
+          @update:page-size="(value: number) => changeLocation({ pageSize: value, page: 1 })"
         />
       </template>
       <template v-else>
@@ -734,7 +816,12 @@ onBeforeUnmount(() => {
               ></NDropdown>
             </div>
           </div>
-          <NTabs v-model:value="tab" type="line" class="portal-detail-tabs">
+          <NTabs
+            :value="tab"
+            type="line"
+            class="portal-detail-tabs"
+            @update:value="(value: string) => changeLocation({ tab: value }, true)"
+          >
             <template #suffix
               ><NButton
                 v-if="tab === 'sample' && sampleAllowed"
@@ -766,7 +853,7 @@ onBeforeUnmount(() => {
                 <div class="portal-summary-pair">
                   <div>
                     <span>{{ t('portal.businessUpdated') }}</span
-                    ><strong>{{ object.note.businessUpdatedAt || '' }}</strong>
+                    ><OverflowText :text="object.note.businessUpdatedAt || ''" />
                   </div>
                   <div>
                     <span>{{ t('portal.frequency') }}</span

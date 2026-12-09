@@ -48,7 +48,41 @@ public record ObjectDetail(
             String defaultExpr,
             String identityExpr,
             String comment,
-            Map<String, String> properties) {}
+            Map<String, String> properties,
+            String displayType) {
+        public Column {
+            if (displayType == null) displayType = rawType;
+        }
+
+        public Column(
+                String name,
+                Integer ordinal,
+                String rawType,
+                String normalizedType,
+                Long length,
+                Integer precision,
+                Integer scale,
+                Boolean nullable,
+                String defaultExpr,
+                String identityExpr,
+                String comment,
+                Map<String, String> properties) {
+            this(
+                    name,
+                    ordinal,
+                    rawType,
+                    normalizedType,
+                    length,
+                    precision,
+                    scale,
+                    nullable,
+                    defaultExpr,
+                    identityExpr,
+                    comment,
+                    properties,
+                    rawType);
+        }
+    }
 
     public record Constraint(
             String name,

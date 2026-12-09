@@ -26,8 +26,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -141,7 +139,7 @@ public class NoteService implements SourceExtension {
                                                                             : old.commentOverride(),
                                                     request.description(),
                                                     request.updateFrequency(),
-                                                    time(request.businessUpdatedAt()),
+                                                    businessTime(request.businessUpdatedAt()),
                                                     old == null ? 1L : old.rowRevision(),
                                                     old == null ? now : old.createdAt(),
                                                     now,
@@ -223,9 +221,7 @@ public class NoteService implements SourceExtension {
                 effective(note, sourceComment),
                 note == null ? "" : text(note.description()),
                 note == null ? null : note.updateFrequency(),
-                note == null || note.businessUpdatedAt() == null
-                        ? null
-                        : ManagementValues.time(note.businessUpdatedAt()),
+                note == null ? null : note.businessUpdatedAt(),
                 note == null ? null : note.rowRevision().toString(),
                 note == null ? null : ManagementValues.time(note.updatedAt()),
                 parsed == null ? null : parsed.fieldLabel(),
@@ -281,16 +277,14 @@ public class NoteService implements SourceExtension {
         return value == null ? "" : value;
     }
 
-    private LocalDateTime time(String value) {
+    private String businessTime(String value) {
         if (value == null) return null;
-        try {
-            return LocalDateTime.parse(
-                    value,
-                    DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
-                            .withResolverStyle(ResolverStyle.STRICT));
-        } catch (Exception ex) {
+        if (value.length() > 128
+                || value.codePoints()
+                        .anyMatch(c -> Character.isISOControl(c) || c == 0x2028 || c == 0x2029))
             throw new BusinessException(ErrorCode.BAD_REQUEST);
-        }
+        String text = value.strip();
+        return text.isEmpty() ? null : text;
     }
 
     private void validate(MetaObjectRow object, String column, NoteRequest r) {
@@ -334,7 +328,7 @@ public class NoteService implements SourceExtension {
                 || remaining.contains("](")
                 || remaining.contains("attachment:"))
             throw new BusinessException(ErrorCode.INVALID_DESCRIPTION);
-        time(r.businessUpdatedAt());
+        businessTime(r.businessUpdatedAt());
     }
 
     @Override

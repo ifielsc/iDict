@@ -2,7 +2,7 @@
 
 [简体中文](../../zh-CN/development/README.md) · [Design home](../design/README.md) · [API contracts](api.md)
 
-See the [user guide](../guide/README.md) and [deployment guide](../deployment/README.md) for iDict 1.0.0 features and installation. Read the [engineering standards](../../standards/README.md) and [design baseline](../design/README.md) before changes. Executed validation is consolidated in the [1.0.0 acceptance record](p6.md).
+See the [user guide](../guide/README.md) and [deployment guide](../deployment/README.md) for iDict 1.1.0 features and installation. Read the [engineering standards](../../standards/README.md) and [design baseline](../design/README.md) before changes. Executed validation is consolidated in the [1.0.0 acceptance record](p6.md) and [1.1.0 release verification](release-1.1.0.md).
 
 ## Source layout
 
@@ -44,8 +44,8 @@ Configure tool locations in the environment's `config/toolchain.json`:
 java, maven and pnpm may be omitted to use PATH; the formatter path is required. Optional `maven_settings` points to an environment-owned settings.xml. Do not put local mirrors or private paths in the POM.
 
 ```sh
-python tools/dev/check.py --env local-dev --milestone 1.0.0
-java -jar develop/api/idict/idict-starter/target/idict-starter-1.0.0.jar --spring.config.additional-location=file:<absolute-runtime-path>/config/application.properties
+python tools/dev/check.py --env local-dev --milestone 1.1.0
+java -jar develop/api/idict/idict-starter/target/idict-starter-1.1.0.jar --spring.config.additional-location=file:<absolute-runtime-path>/config/application.properties
 ```
 
 The gate verifies the frontend, stages built resources, tests and packages the application JAR. After first login, set `idict.bootstrap.enabled=false` and remove username/password entries from the bootstrap file, retaining the file and import configuration. Existing accounts are never reset. The command above is a foreground development launch; use the installer controller or system service for ongoing deployment.
@@ -55,7 +55,7 @@ For separate frontend development, run `pnpm dev` in the frontend directory. Vit
 ## Maintenance contracts
 
 - Permanently single-instance, read-only sources, current metadata/samples and incremental-only collection. A complete rebuild deletes the whole source before adding it again.
-- Five platform dialects use `db/release/<vendor>/V1__platform_baseline.sql`. Published V1 is immutable; later upgrades start at V2. Platform migrations never run on source connections.
+- Five platform dialects use `db/release/<vendor>/V1__platform_baseline.sql`. Published V1 is immutable; 1.1.0 adds V2 for the business update text. Fresh installations apply V1 then V2; existing 1.0.0 installations apply V2 only. Platform migrations never run on source connections.
 - MySQL and Oracle drivers are environment-owned. External drivers, connection keys, runtime data and Word-engine paths stay outside the repository.
 - APIs recheck account, role and resource access on every request; writes validate CSRF. Button visibility does not replace server authorization.
 - Use server local time; maintain Chinese/English pairs and preserve drafts/business position across theme and language changes.
@@ -67,3 +67,5 @@ For separate frontend development, run `pnpm dev` in the frontend directory. Vit
 Browser tests use `IDICT_REPORT_ROOT`, `IDICT_CREDENTIAL_FILE` and `IDICT_WEB_URL`; run `pnpm test:e2e` in the frontend directory against registered synthetic environments only. Inspect resources after failures instead of clearing business databases. Never commit test credentials, screenshots or runtime reports.
 
 Feature contracts: [collection](p2.md), [annotations and access](p3.md), [samples and queries](p4.md), [exports](p5.md) and [current acceptance](p6.md). Update both languages, API contracts and relevant validation with changes. Retain MIT headers on original code and original third-party notices.
+
+[1.1.0 release verification](release-1.1.0.md)

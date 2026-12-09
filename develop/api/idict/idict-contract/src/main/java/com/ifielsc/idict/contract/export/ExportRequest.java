@@ -15,7 +15,35 @@ public record ExportRequest(
         String targetSchema,
         Boolean allSources,
         Boolean packageFiles,
-        Boolean includeHidden) {
+        Boolean includeHidden,
+        String oracleCharacterMode) {
+    public ExportRequest(
+            List<String> objectIds,
+            String sourceId,
+            String format,
+            String locale,
+            Boolean includeSamples,
+            String ddlMode,
+            String targetType,
+            String targetSchema,
+            Boolean allSources,
+            Boolean packageFiles,
+            Boolean includeHidden) {
+        this(
+                objectIds,
+                sourceId,
+                format,
+                locale,
+                includeSamples,
+                ddlMode,
+                targetType,
+                targetSchema,
+                allSources,
+                packageFiles,
+                includeHidden,
+                null);
+    }
+
     public ExportRequest(
             List<String> objectIds,
             String sourceId,
