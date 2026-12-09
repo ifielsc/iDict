@@ -45,6 +45,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
+          cache-dependency-path: develop/api/idict/**/pom.xml
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.14.1'
@@ -53,5 +55,5 @@ jobs:
           npm install --global pnpm@11.25.0
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libreoffice-writer
-          mvn -B -ntp dependency:get -Dartifact=com.google.googlejavaformat:google-java-format:1.24.0:jar:all-deps -Dtransitive=false
+          python tools/ci/prepare.py
       - run: python tools/ci/check.py

@@ -69,3 +69,5 @@ java -jar develop/api/idict/idict-starter/target/idict-starter-1.1.0.jar --sprin
 功能契约按主题查阅：[结构采集](p2.md)、[资料与权限](p3.md)、[样例与查询](p4.md)、[导出](p5.md)、[当前验收范围](p6.md)。提交修改时同步对应语言、API 契约和适用验证；自有代码保留 MIT 头，第三方声明保留原始许可。
 
 [1.1.0 发布验收](release-1.1.0.md)
+
+GitHub 完整 CI 使用 Maven 依赖缓存，并通过 [GCS Central 镜像](https://maven-central.storage.googleapis.com/index.html) 获取公开构件，减少共享出口限流及重复下载。该镜像由 Google Cloud Storage 托管，但不是 Google 官方支持产品。`tools/ci/prepare.py` 在仓库外生成临时 settings，启用构件校验和失败即停止，并按固定 SHA-256 核对 google-java-format 1.24.0；不修改产品 POM、依赖版本或开发者的 Maven settings。镜像不可用时检查会失败，不能跳过产品测试或许可检查。

@@ -69,3 +69,5 @@ Browser tests use `IDICT_REPORT_ROOT`, `IDICT_CREDENTIAL_FILE` and `IDICT_WEB_UR
 Feature contracts: [collection](p2.md), [annotations and access](p3.md), [samples and queries](p4.md), [exports](p5.md) and [current acceptance](p6.md). Update both languages, API contracts and relevant validation with changes. Retain MIT headers on original code and original third-party notices.
 
 [1.1.0 release verification](release-1.1.0.md)
+
+Full GitHub CI caches Maven dependencies and fetches public artifacts through the [GCS Central mirror](https://maven-central.storage.googleapis.com/index.html), reducing shared-egress limits and repeated downloads. The mirror is hosted on Google Cloud Storage but is not an officially supported Google product. `tools/ci/prepare.py` writes temporary settings outside the checkout, fails on artifact checksum errors and verifies google-java-format 1.24.0 against a fixed SHA-256. It does not change product POMs, dependency versions or a developer's Maven settings. Mirror unavailability fails the check; product tests and license checks must not be skipped.
